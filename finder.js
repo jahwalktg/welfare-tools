@@ -5,6 +5,7 @@
   var KW = {
     'phonephoto': '폰사진 핸드폰사진 휴대폰사진 활동사진 사진옮기기 사진전송 카톡사진 사진받기 폰에서PC로 에어드롭 파일전송 QR',
     'asis': '전자서명 서명받기 동의서 신청서 면접지 한글양식 hwp hwpx 온라인작성 비대면서명 사인 구글폼 만족도조사 설문받기 링크로받기',
+    'asis-acc': '품의서 지출결의서 결의서 회계 영수증 견적서 거래명세서 지출 구매 물품구입 품목 한글양식 hwp hwpx 자동입력 옮겨적기 AI 영수증읽기 부가세 합계',
     'photo': '누끼 누끼따기 배경제거 배경지우기 배경투명 도장투명 서명 인감 상품사진 증명사진 반명함 사진용량 사진줄이기 사진크기 영수증스캔 스캔 사진보정 전후사진 로고 워터마크 사진자르기 이미지편집 포토샵',
     'search': '지침 찾기 지침찾기 관리안내 사회복지시설 관리안내 사회복지관 업무처리 안내 서울시 처우개선 인건비 가이드라인 호봉 경력인정 수당 후원금 운영위원회 재무회계규칙 예산 결산 안전점검 책임보험 시설평가 쪽수 근거 작년 비교 개정 바뀐점 원문',
     'benefit-find': '복지제도 찾기 복지로 복지서비스 제도 찾기 지원 가능한 제도 받을 수 있는 대상자 맞춤 생애주기 가구상황 저소득 장애인 한부모 다문화 다자녀 보훈 노인 아동 청년 영유아 임신 출산 지자체 중앙부처 지원금 바우처 수당 감면 난방비 에너지바우처 기초연금 장애인연금 신청방법 선정기준 문의처 상담 준비 자원 연계 서비스 연계',
@@ -58,7 +59,7 @@
     ['case', '사례관리·상담', ['search', 'benefit-find', 'basic', 'phone', 'guide', 'mask-privacy', 'date-calc', 'list-compare', 'doc-remake', 'easy-notice', 'prompt-notice', 'prompt-guide', 'repeat-checklist', 'gangnam']],
     ['prog', '프로그램·교육', ['attendance', 'cert-print', 'group-maker', 'random-pick', 'survey-tally', 'asis', 'doc-remake', 'prompt-survey', 'break-timer', 'qr', 'file-tools', 'face-mask']],
     ['org', '지역조직·자원봉사', ['attendance', 'group-maker', 'survey-tally', 'show-vote', 'newsletter', 'greeting', 'qr', 'map', 'labels', 'cert-print', 'doc-remake', 'easy-notice']],
-    ['acct', '행정·회계', ['search', 'guide', 'work-board', 'eval-folders', 'repeat-checklist', 'leave-tracker', 'date-calc', 'excel', 'form-overlay', 'asis', 'form-prompt', 'doc-remake', 'easy-notice', 'style-card', 'prompt-minutes', 'show-vote', 'shortcuts']],
+    ['acct', '행정·회계', ['asis-acc', 'search', 'guide', 'work-board', 'eval-folders', 'repeat-checklist', 'leave-tracker', 'date-calc', 'excel', 'form-overlay', 'asis', 'form-prompt', 'doc-remake', 'easy-notice', 'style-card', 'prompt-minutes', 'show-vote', 'shortcuts']],
     ['fund', '후원·홍보', ['newsletter', 'press', 'greeting', 'easy-notice', 'doc-remake', 'labels', 'face-mask', 'map', 'qr', 'prompt-directions', 'phonephoto', 'photo']],
     ['fac', '총무·시설·안전', ['work-board', 'eval-folders', 'phone', 'safety', 'safety-post', 'safety-links', 'repeat-checklist', 'leave-tracker', 'meeting-timer', 'labels']],
     ['new', '처음 왔어요', ['search', 'benefit-find', 'guide', 'work-board', 'phone', 'style-card', 'ai-howto', 'repeat-checklist', 'mask-privacy', 'shortcuts', 'excel']]
