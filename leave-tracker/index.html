@@ -257,6 +257,7 @@ body.big .bar{margin-top:28px;height:24px}
 
 .dot.annual{background:var(--blue)}
 .dot.am,.dot.pm{background:#6BA1FF}
+.dot.hour{background:#17A2B8}
 .dot.sick{background:var(--red)}
 .dot.family{background:#9B59B6}
 .dot.official{background:#2E9E6B}
@@ -439,8 +440,13 @@ body.big .bar{margin-top:28px;height:24px}
           <label class="field"><span>종료일 (하루면 비워 둠)</span><input class="date-in" id="rTo" type="date"></label>
         </div>
         <div class="inline2">
-          <label class="field" style="flex:0 0 auto"><span>일수</span><input class="num-in" id="rDays" type="number" min="0.5" max="60" step="0.5" inputmode="decimal"></label>
+          <label class="field" id="daysField" style="flex:0 0 auto"><span>일수</span><input class="num-in" id="rDays" type="number" min="0.5" max="60" step="0.5" inputmode="decimal"></label>
+          <label class="field" id="hoursField" style="flex:0 0 auto" hidden><span>쓴 시간 (1시간 단위)</span><input class="num-in" id="rHours" type="number" min="1" max="11" step="1" inputmode="numeric" placeholder="예: 2"></label>
           <p class="auto-note" id="rAuto">주말과 공휴일을 뺀 날수가 자동으로 들어갑니다. 기관이 따로 쉬는 날이 끼면 직접 고치세요.</p>
+        </div>
+        <div class="inline2" id="dayHField" hidden>
+          <label class="field" style="flex:0 0 auto"><span>하루 근로시간</span><input class="num-in" id="dayH" type="number" min="4" max="12" step="0.5" inputmode="decimal"></label>
+          <p class="auto-note">기관의 하루 근로시간에 맞추세요. 고치면 이미 적은 시간 연차도 새 기준으로 다시 셉니다.</p>
         </div>
         <div class="controls-sub" style="margin-top:0">
           <button class="btn btn-small" id="btnRecSave" type="button">기록하기</button>
@@ -835,7 +841,7 @@ var FACES={"ready":"data:image/webp;base64,UklGRng7AABXRUJQVlA4WAoAAAAQAAAApwAAp
   var MAX_STAFF=60,MAX_RECS=2000;
   /* 종류: [코드, 이름, 고정 일수(없으면 날짜로 계산), 연차에서 빼는지] */
   var KINDS=[
-    ['annual','연차',0,true],['am','오전반차',0.5,true],['pm','오후반차',0.5,true],
+    ['annual','연차',0,true],['am','오전반차',0.5,true],['pm','오후반차',0.5,true],['hour','시간 연차',0,true],
     ['sick','병가',0,false],['family','경조사',0,false],['official','공가',0,false],
     ['special','특별휴가',0,false],['care','가족돌봄휴가',0,false],['etc','기타',0,false]
   ];
@@ -851,6 +857,21 @@ var FACES={"ready":"data:image/webp;base64,UklGRng7AABXRUJQVlA4WAoAAAAQAAAApwAAp
   function shortD(d){return (d.getMonth()+1)+'월 '+d.getDate()+'일('+DOW.charAt(d.getDay())+')';}
   function round1(n){return Math.round(n*10)/10;}
   function num(n){return (Math.round(n*10)/10).toString();}
+  /* 시간 연차(2026-12-23): 기록에는 시간(hours)만 두고, 일수는 볼 때마다 하루 근로시간(S.dayHours)으로 나눈다 */
+  var DAYH_DEF=8,DAYH_MIN=4,DAYH_MAX=12;
+  function r3(n){return Math.round(n*1000)/1000;}
+  function okDayH(v){v=parseFloat(v);return (v>=DAYH_MIN&&v<=DAYH_MAX)?Math.round(v*2)/2:DAYH_DEF;}
+  function recDays(r){return r.kind==='hour'?r.hours/S.dayHours:r.days;}
+  /* 일수 → "14일 1시간" (시간 연차가 섞인 사람의 사용·잔여에만 쓴다) */
+  function dh(x){
+    var H=S.dayHours,neg=x<0,tot=Math.round(Math.abs(x)*H*100)/100,d=Math.floor((tot+1e-9)/H),h=Math.round((tot-d*H)*10)/10;
+    if(h>=H){d++;h=0;}
+    var s=(d?d+'일':'')+(h?(d?' ':'')+num(h)+'시간':'');
+    return (neg&&s?'-':'')+(s||'0일');
+  }
+  function cell(sm,v){return sm.hour?dh(v):num(v);}
+  function amt(sm,v){return sm.hour?dh(v):num(v)+'일';}
+  function recAmt(r){return r.kind==='hour'?num(r.hours)+'시간':num(r.days)+'일';}
   /* d에 m달 더하기(없는 날은 말일) */
   function addMonths(d,m){var y=d.getFullYear(),mo=d.getMonth()+m,day=d.getDate();var last=new Date(y,mo+1,0).getDate();return new Date(y,mo,Math.min(day,last),12);}
   function sameDayInYear(d,y){var last=new Date(y,d.getMonth()+1,0).getDate();return new Date(y,d.getMonth(),Math.min(d.getDate(),last),12);}
@@ -863,10 +884,14 @@ var FACES={"ready":"data:image/webp;base64,UklGRng7AABXRUJQVlA4WAoAAAAQAAAApwAAp
   function normRec(x){
     var f=parseIso(x.from);if(!f||!K[x.kind])return null;
     var t=parseIso(x.to)||f;if(t<f)t=f;
+    if(x.kind==='hour'){
+      var hr=parseFloat(x.hours);if(!(hr>=1&&hr<DAYH_MAX&&hr===Math.floor(hr)))return null;
+      return {id:x.id||uid('r'),sid:String(x.sid||''),kind:'hour',from:isoOf(f),to:isoOf(f),days:0,hours:hr,etc:''};
+    }
     var d=parseFloat(x.days);if(!(d>0&&d<=60))d=calcDays(x.kind,f,t);
     return {id:x.id||uid('r'),sid:String(x.sid||''),kind:x.kind,from:isoOf(f),to:isoOf(t),days:round1(d),etc:String(x.etc||'').slice(0,20)};
   }
-  function fresh(){return {staff:[],recs:[]};}
+  function fresh(){return {staff:[],recs:[],dayHours:DAYH_DEF};}
 
   var DB=JT.store(KEY);
   var S=load();
@@ -876,6 +901,7 @@ var FACES={"ready":"data:image/webp;base64,UklGRng7AABXRUJQVlA4WAoAAAAQAAAApwAAp
       o.staff=o.staff.map(normStaff).filter(Boolean);
       var ids={};o.staff.forEach(function(s){ids[s.id]=1;});
       o.recs=o.recs.map(normRec).filter(function(r){return r&&ids[r.sid];});
+      o.dayHours=okDayH(o.dayHours);
       return o;
     }
     return fresh();
@@ -930,9 +956,10 @@ var FACES={"ready":"data:image/webp;base64,UklGRng7AABXRUJQVlA4WAoAAAAQAAAApwAAp
     return S.recs.filter(function(r){if(r.sid!==s.id)return false;var f=parseIso(r.from);return f>=noon(p.start)&&f<=noon(p.end);});
   }
   function summary(s,y){
-    var p=period(s,y),e=entitlement(s,y),rs=recsIn(s,p),used=0,other={};
-    rs.forEach(function(r){if(K[r.kind].deduct)used+=r.days;else other[r.kind]=(other[r.kind]||0)+r.days;});
-    return {p:p,e:e,recs:rs,used:round1(used),left:round1(e.total-used),other:other};
+    var p=period(s,y),e=entitlement(s,y),rs=recsIn(s,p),used=0,other={},hour=false;
+    rs.forEach(function(r){if(K[r.kind].deduct){used+=recDays(r);if(r.kind==='hour')hour=true;}else other[r.kind]=(other[r.kind]||0)+r.days;});
+    /* hour: 시간 연차가 섞였으면 0.1일로 줄이지 않고 「일·시간」으로 보여 준다 */
+    return {p:p,e:e,recs:rs,used:hour?r3(used):round1(used),left:hour?r3(e.total-used):round1(e.total-used),other:other,hour:hour};
   }
   function otherText(o){var a=[];KINDS.forEach(function(k){if(o[k[0]])a.push(k[1]+' '+num(o[k[0]]));});return a.join(' · ')||'-';}
 
@@ -942,7 +969,7 @@ var FACES={"ready":"data:image/webp;base64,UklGRng7AABXRUJQVlA4WAoAAAAQAAAApwAAp
     $('yearLabel').textContent=viewYear+'년';
     var tb=$('tbody');tb.textContent='';
     $('noStaff').hidden=S.staff.length>0;$('tblWrap').hidden=!S.staff.length;
-    var low=0,over=0,usedAll=0;
+    var low=0,over=0,usedAll=0,anyHour=false;
     S.staff.forEach(function(s){
       var sm=summary(s,viewYear),tr=document.createElement('tr');if(s.id===selId)tr.className='sel';
       var td0=document.createElement('td'),nb=document.createElement('button');nb.type='button';nb.className='name-btn';nb.textContent=s.name;
@@ -950,14 +977,14 @@ var FACES={"ready":"data:image/webp;base64,UklGRng7AABXRUJQVlA4WAoAAAAQAAAApwAAp
       td0.appendChild(nb);var bs=document.createElement('span');bs.className='sub';bs.textContent=s.basis==='hire'?'입사일 기준':'회계연도 기준';td0.appendChild(bs);
       var td1=document.createElement('td');td1.textContent=s.hire.replace(/-/g,'.');
       var td2=document.createElement('td');td2.textContent=num(sm.e.total);if(sm.e.ovr){td2.className='ovr';var os=document.createElement('span');os.className='sub';os.textContent='직접 고침 (자동 '+num(sm.e.auto)+')';td2.appendChild(os);}
-      var td3=document.createElement('td');td3.textContent=num(sm.used);
-      var td4=document.createElement('td');td4.textContent=num(sm.left);
+      var td3=document.createElement('td');td3.textContent=cell(sm,sm.used);
+      var td4=document.createElement('td');td4.textContent=cell(sm,sm.left);
       if(sm.p&&sm.e.total>0){if(sm.left<0){td4.className='over';over++;}else if(sm.left<=2){td4.className='low';low++;}}
       var td5=document.createElement('td');td5.textContent=otherText(sm.other);
       [td0,td1,td2,td3,td4,td5].forEach(function(td){tr.appendChild(td);});tb.appendChild(tr);
-      usedAll+=sm.used;
+      usedAll+=sm.used;if(sm.hour)anyHour=true;
     });
-    $('progress').textContent=S.staff.length?('직원 '+S.staff.length+'명 · '+viewYear+'년 연차 사용 합계 '+num(usedAll)+'일 · 이름을 누르면 기록이 보입니다'):'';
+    $('progress').textContent=S.staff.length?('직원 '+S.staff.length+'명 · '+viewYear+'년 연차 사용 합계 '+(anyHour?dh(r3(usedAll)):num(usedAll)+'일')+' · 이름을 누르면 기록이 보입니다'):'';
     $('pos').textContent='직원 '+S.staff.length+'명 · 기록 '+S.recs.length+'건';
     $('pos').setAttribute('aria-label','직원 '+S.staff.length+'명, 기록 '+S.recs.length+'건. 누르면 입력 칸으로 이동');
     renderSel();
@@ -969,7 +996,7 @@ var FACES={"ready":"data:image/webp;base64,UklGRng7AABXRUJQVlA4WAoAAAAQAAAApwAAp
     else{face='ready';g='직원 등록이 끝났습니다. 아래 "휴가 기록 더하기"에서 날짜를 적으세요.';st='휴가 현황';}
     setFace(face);$('guideMsg').textContent=g;$('status').textContent=st;
     $('btnCsv').disabled=!S.staff.length;$('btnCopyTbl').disabled=!S.staff.length;
-    $('rule').innerHTML='<strong>연차 자동 계산 기준 ('+LAW_YEAR+'년 근로기준법 제60조)</strong> 1년 미만은 한 달 채울 때마다 1일(최대 11일), 1년 이상 15일, 3년차부터 2년마다 1일 가산(최대 25일). 회계연도 기준은 입사 다음 해 1월 1일에 전년 재직 기간만큼 비례해 줍니다. 잔여에서 빠지는 것은 연차·오전반차·오후반차입니다. 출근율 조건과 취업규칙의 가산은 반영하지 않으니 <strong>취업규칙 원문을 확인</strong>하세요.';
+    $('rule').innerHTML='<strong>연차 자동 계산 기준 ('+LAW_YEAR+'년 근로기준법 제60조)</strong> 1년 미만은 한 달 채울 때마다 1일(최대 11일), 1년 이상 15일, 3년차부터 2년마다 1일 가산(최대 25일). 회계연도 기준은 입사 다음 해 1월 1일에 전년 재직 기간만큼 비례해 줍니다. 잔여에서 빠지는 것은 연차·오전반차·오후반차·시간 연차입니다. 시간 연차는 하루 '+num(S.dayHours)+'시간 기준으로 세며(기록 칸에서 시간 연차를 고르면 고칠 수 있음), 시간 단위로 쓸 수 있는지는 기관 규정을 따릅니다. 출근율 조건과 취업규칙의 가산은 반영하지 않으니 <strong>취업규칙 원문을 확인</strong>하세요.';
     cal.render();
   }
   function recRow(r,withTools){
@@ -977,7 +1004,7 @@ var FACES={"ready":"data:image/webp;base64,UklGRng7AABXRUJQVlA4WAoAAAAQAAAApwAAp
     var kd=document.createElement('span');kd.className='kind';var dot=document.createElement('i');dot.className='dot '+r.kind;kd.appendChild(dot);
     kd.appendChild(document.createTextNode((withTools?'':(s?s.name+' · ':''))+K[r.kind].name+(r.kind==='etc'&&r.etc?' ('+r.etc+')':'')));
     var wh=document.createElement('span');wh.className='when';wh.textContent=shortD(f)+(r.to!==r.from?' ~ '+shortD(t):'');
-    var dy=document.createElement('span');dy.className='days';dy.textContent=num(r.days)+'일';
+    var dy=document.createElement('span');dy.className='days';dy.textContent=recAmt(r);
     li.appendChild(kd);li.appendChild(wh);li.appendChild(dy);
     if(withTools){
       var tools=document.createElement('div');tools.className='row-tools';
@@ -994,7 +1021,7 @@ var FACES={"ready":"data:image/webp;base64,UklGRng7AABXRUJQVlA4WAoAAAAQAAAApwAAp
     if(!s){box.hidden=true;return;}
     box.hidden=false;var sm=summary(s,viewYear);
     $('selTitle').textContent=s.name+' — '+viewYear+'년 기록';
-    $('selSum').textContent=(sm.p?('기간 '+fmtD(sm.p.start)+' ~ '+fmtD(sm.p.end)+' · '):'')+'발생 '+num(sm.e.total)+' · 사용 '+num(sm.used)+' · 잔여 '+num(sm.left)+(sm.e.parts.length?' · '+sm.e.parts.join(', '):'');
+    $('selSum').textContent=(sm.p?('기간 '+fmtD(sm.p.start)+' ~ '+fmtD(sm.p.end)+' · '):'')+'발생 '+num(sm.e.total)+' · 사용 '+cell(sm,sm.used)+' · 잔여 '+cell(sm,sm.left)+(sm.e.parts.length?' · '+sm.e.parts.join(', '):'');
     var ul=$('selRecs');ul.textContent='';
     sm.recs.slice().sort(function(a,b){return a.from<b.from?1:-1;}).forEach(function(r){ul.appendChild(recRow(r,true));});
     $('selEmpty').hidden=sm.recs.length>0;
@@ -1013,7 +1040,7 @@ var FACES={"ready":"data:image/webp;base64,UklGRng7AABXRUJQVlA4WAoAAAAQAAAApwAAp
       box.hidden=false;$('dayBoxTitle').textContent=shortD(pd)+' 휴가자';
       var ul=$('dayList');ul.textContent='';
       var rs=recsOn(pd);
-      rs.forEach(function(r){var s=staffOf(r.sid),li=document.createElement('li');var tag=document.createElement('span');tag.className='tag';tag.textContent=K[r.kind].name+(r.kind==='etc'&&r.etc?' '+r.etc:'');li.appendChild(tag);li.appendChild(document.createTextNode(s?s.name:'(지운 직원)'));ul.appendChild(li);});
+      rs.forEach(function(r){var s=staffOf(r.sid),li=document.createElement('li');var tag=document.createElement('span');tag.className='tag';tag.textContent=K[r.kind].name+(r.kind==='etc'&&r.etc?' '+r.etc:'')+(r.kind==='hour'?' '+num(r.hours)+'시간':'');li.appendChild(tag);li.appendChild(document.createTextNode(s?s.name:'(지운 직원)'));ul.appendChild(li);});
       $('dayEmpty').hidden=rs.length>0;
     }
   });
@@ -1088,8 +1115,10 @@ var FACES={"ready":"data:image/webp;base64,UklGRng7AABXRUJQVlA4WAoAAAAQAAAApwAAp
     var kr=$('kindRow');kr.textContent='';
     KINDS.forEach(function(k){JT.chip(kr,k[1],RF.kind===k[0],false,function(){RF.kind=k[0];daysTouched=false;renderRecForm();});});
     $('etcField').hidden=RF.kind!=='etc';
-    var fixed=K[RF.kind].fixed>0;
+    var isH=RF.kind==='hour',fixed=K[RF.kind].fixed>0||isH;
     $('rTo').disabled=fixed;if(fixed)$('rTo').value='';
+    $('daysField').hidden=isH;$('hoursField').hidden=!isH;$('dayHField').hidden=!isH;
+    if(document.activeElement!==$('dayH'))$('dayH').value=num(S.dayHours);
     autoDays();
     $('recFormTitle').textContent=recEditId?'휴가 기록 고치기':'휴가 기록 더하기';
     $('btnRecSave').textContent=recEditId?'고친 내용 저장':'기록하기';
@@ -1103,39 +1132,49 @@ var FACES={"ready":"data:image/webp;base64,UklGRng7AABXRUJQVlA4WAoAAAAQAAAApwAAp
     return '주말과 공휴일을 뺀 날수가 자동으로 들어갑니다.'+(names.length?' 뺀 공휴일: '+names.join(', ')+'.':'')+' 기관이 따로 쉬는 날이 끼면 직접 고치세요.';
   }
   function autoDays(){
+    if(RF.kind==='hour'){
+      var hh=parseFloat($('rHours').value),H=S.dayHours;
+      $('rAuto').textContent=(hh>=1&&hh<H&&hh===Math.floor(hh))?('하루 '+num(H)+'시간 기준으로 잔여에서 '+num(hh)+'시간이 빠집니다.'):('쓴 시간을 1시간 단위로 적으세요(하루 '+num(H)+'시간보다 짧게). 하루를 다 쉬면 연차, 반나절이면 반차로 적습니다.');
+      return;
+    }
     if(daysTouched)return;
     var f=parseIso($('rFrom').value),t=parseIso($('rTo').value)||f;
     if(f){if(t<f)t=f;$('rDays').value=num(calcDays(RF.kind,f,t));}
     $('rAuto').textContent=K[RF.kind].fixed?'반차는 0.5일로 들어갑니다.':autoNote(f,t);
   }
-  function resetRecForm(){RF={sid:RF.sid,kind:'annual'};recEditId=null;daysTouched=false;$('rFrom').value='';$('rTo').value='';$('rDays').value='';$('rEtc').value='';$('recNote').textContent='';renderRecForm();}
+  function resetRecForm(){RF={sid:RF.sid,kind:'annual'};recEditId=null;daysTouched=false;$('rFrom').value='';$('rTo').value='';$('rDays').value='';$('rHours').value='';$('rEtc').value='';$('recNote').textContent='';renderRecForm();}
   function submitRec(){
     var note=$('recNote'),f=parseIso($('rFrom').value),t=parseIso($('rTo').value)||f,d=parseFloat($('rDays').value);
+    var isH=RF.kind==='hour',hrs=parseFloat($('rHours').value);
     if(!RF.sid||!staffOf(RF.sid)){note.textContent='누구의 휴가인지 고르세요.';return;}
     if(!f){note.textContent='시작일을 골라 주세요.';$('rFrom').focus();return;}
     if(t<f){note.textContent='종료일이 시작일보다 앞섭니다.';return;}
-    if(!(d>0&&d<=60)){note.textContent='일수는 0.5~60 사이로 적어 주세요.';return;}
+    if(isH){
+      if(!(hrs>=1&&hrs===Math.floor(hrs))){note.textContent='쓴 시간을 1시간 단위로 적어 주세요.';$('rHours').focus();return;}
+      if(hrs>=S.dayHours){note.textContent='하루 근로시간('+num(S.dayHours)+'시간)과 같거나 길면 연차나 반차로 적으세요.';$('rHours').focus();return;}
+    }else if(!(d>0&&d<=60)){note.textContent='일수는 0.5~60 사이로 적어 주세요.';return;}
     if(RF.kind==='etc'&&!$('rEtc').value.trim()){note.textContent='기타 휴가의 이름을 적어 주세요.';$('rEtc').focus();return;}
     if(!recEditId&&S.recs.length>=MAX_RECS){note.textContent='기록이 너무 많습니다. 파일로 저장한 뒤 지난 해 기록을 정리하세요.';return;}
-    var r=normRec({id:recEditId||uid('r'),sid:RF.sid,kind:RF.kind,from:isoOf(f),to:isoOf(K[RF.kind].fixed?f:t),days:d,etc:RF.kind==='etc'?$('rEtc').value.trim():''});
+    var r=normRec({id:recEditId||uid('r'),sid:RF.sid,kind:RF.kind,from:isoOf(f),to:isoOf(K[RF.kind].fixed?f:t),days:d,hours:hrs,etc:RF.kind==='etc'?$('rEtc').value.trim():''});
     var was=!!recEditId;
     if(recEditId){for(var i=0;i<S.recs.length;i++){if(S.recs[i].id===recEditId){S.recs[i]=r;break;}}}else S.recs.push(r);
     var s=staffOf(r.sid);save();resetRecForm();renderStaff();renderTable();
     var sm=summary(s,parseIso(r.from).getFullYear());
-    $('listNote').textContent=(was?'고쳤습니다. ':'기록했습니다. ')+s.name+' '+K[r.kind].name+' '+num(r.days)+'일'+(K[r.kind].deduct?' → 잔여 '+num(sm.left)+'일':'');
+    $('listNote').textContent=(was?'고쳤습니다. ':'기록했습니다. ')+s.name+' '+K[r.kind].name+' '+recAmt(r)+(K[r.kind].deduct?' → 잔여 '+amt(sm,sm.left):'');
   }
   function startRecEdit(r){
     recEditId=r.id;RF={sid:r.sid,kind:r.kind};daysTouched=true;
-    $('rFrom').value=r.from;$('rTo').value=r.to===r.from?'':r.to;$('rDays').value=num(r.days);$('rEtc').value=r.etc||'';$('recNote').textContent='';
+    $('rFrom').value=r.from;$('rTo').value=r.to===r.from?'':r.to;$('rDays').value=r.kind==='hour'?'':num(r.days);$('rHours').value=r.kind==='hour'?num(r.hours):'';$('rEtc').value=r.etc||'';$('recNote').textContent='';
     renderRecForm();$('recForm').scrollIntoView({block:'start'});
   }
 
   /* 내보내기 */
   function tableRows(sep){
     var out=[['이름','입사일','연차 기준','발생','사용','잔여','그 밖의 휴가'].join(sep)];
-    S.staff.forEach(function(s){var sm=summary(s,viewYear);out.push([s.name,s.hire,s.basis==='hire'?'입사일':'회계연도',num(sm.e.total),num(sm.used),num(sm.left),otherText(sm.other)].join(sep));});
-    out.push('');out.push(['이름','종류','시작일','종료일','일수'].join(sep));
-    S.recs.filter(function(r){var s=staffOf(r.sid);return s&&recsIn(s,period(s,viewYear)).indexOf(r)>=0;}).sort(function(a,b){return a.from<b.from?-1:1;}).forEach(function(r){var s=staffOf(r.sid);out.push([s.name,K[r.kind].name+(r.etc?'('+r.etc+')':''),r.from,r.to,num(r.days)].join(sep));});
+    S.staff.forEach(function(s){var sm=summary(s,viewYear);out.push([s.name,s.hire,s.basis==='hire'?'입사일':'회계연도',num(sm.e.total),cell(sm,sm.used),cell(sm,sm.left),otherText(sm.other)].join(sep));});
+    out.push('');out.push(['이름','종류','시작일','종료일','일수','시간'].join(sep));
+    S.recs.filter(function(r){var s=staffOf(r.sid);return s&&recsIn(s,period(s,viewYear)).indexOf(r)>=0;}).sort(function(a,b){return a.from<b.from?-1:1;}).forEach(function(r){var s=staffOf(r.sid);out.push([s.name,K[r.kind].name+(r.etc?'('+r.etc+')':''),r.from,r.to,r.kind==='hour'?String(r3(recDays(r))):num(r.days),r.kind==='hour'?num(r.hours):''].join(sep));});
+    if(S.recs.some(function(r){return r.kind==='hour';}))out.push('※ 시간 연차의 일수는 하루 '+num(S.dayHours)+'시간 기준');
     return out;
   }
   function csvCell(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
@@ -1151,7 +1190,7 @@ var FACES={"ready":"data:image/webp;base64,UklGRng7AABXRUJQVlA4WAoAAAAQAAAApwAAp
   $('btnCopyTbl').addEventListener('click',function(){JT.copyText('['+viewYear+'년 휴가 현황] '+fmtD(new Date())+' 기준\n'+tableRows('\t').join('\n'),$('listNote'),'복사했습니다. 엑셀에 붙여 넣으면 칸이 나뉩니다.');});
 
   /* 파일 */
-  function tplText(){return JSON.stringify({tool:'leave-tracker',saved:today(),staff:S.staff,recs:S.recs},null,2);}
+  function tplText(){return JSON.stringify({tool:'leave-tracker',saved:today(),dayHours:S.dayHours,staff:S.staff,recs:S.recs},null,2);}
   function applyTpl(text){
     var note=$('fileNote');
     try{
@@ -1159,6 +1198,7 @@ var FACES={"ready":"data:image/webp;base64,UklGRng7AABXRUJQVlA4WAoAAAAQAAAApwAAp
       if(!o||!Array.isArray(o.staff))throw new Error('empty');
       var staff=o.staff.slice(0,MAX_STAFF).map(normStaff).filter(Boolean),ids={};staff.forEach(function(s){ids[s.id]=1;});
       S.staff=staff;S.recs=(Array.isArray(o.recs)?o.recs:[]).slice(0,MAX_RECS).map(normRec).filter(function(r){return r&&ids[r.sid];});
+      S.dayHours=okDayH(o.dayHours);
       selId=null;save();resetStaffForm();resetRecForm();renderTable();
       note.textContent='불러왔습니다. 직원 '+S.staff.length+'명, 기록 '+S.recs.length+'건이 들어갔습니다.';
     }catch(e){note.textContent='불러오지 못했습니다. 이 도구에서 저장한 글인지 확인하세요.';}
@@ -1173,6 +1213,13 @@ var FACES={"ready":"data:image/webp;base64,UklGRng7AABXRUJQVlA4WAoAAAAQAAAApwAAp
   $('btnRecCancel').addEventListener('click',resetRecForm);
   ['rFrom','rTo'].forEach(function(id){$(id).addEventListener('input',function(){daysTouched=false;autoDays();});$(id).addEventListener('change',function(){daysTouched=false;autoDays();});});
   $('rDays').addEventListener('input',function(){daysTouched=true;});
+  $('rHours').addEventListener('input',autoDays);
+  $('dayH').addEventListener('change',function(){
+    var v=parseFloat($('dayH').value);
+    if(!(v>=DAYH_MIN&&v<=DAYH_MAX)){$('recNote').textContent='하루 근로시간은 '+DAYH_MIN+'~'+DAYH_MAX+'시간 사이로 적어 주세요.';$('dayH').value=num(S.dayHours);return;}
+    S.dayHours=okDayH(v);$('dayH').value=num(S.dayHours);save();renderTable();autoDays();
+    $('recNote').textContent='하루 근로시간을 '+num(S.dayHours)+'시간으로 바꿨습니다. 시간 연차를 이 기준으로 다시 셌습니다.';
+  });
   $('btnClearAll').addEventListener('click',JT.armTwice($('btnClearAll'),'적은 내용 모두 지우기','한 번 더 누르면 모두 지웁니다',function(){
     S=fresh();selId=null;save();resetStaffForm();resetRecForm();renderTable();$('listNote').textContent='직원 명단과 휴가 기록을 모두 지웠습니다.';
   }));
@@ -1197,15 +1244,15 @@ var FACES={"ready":"data:image/webp;base64,UklGRng7AABXRUJQVlA4WAoAAAAQAAAApwAAp
   });
 
   /* 가상 예시 (2026-11-12): 지어낸 직원 4명과 휴가 기록 — 불러오기와 같은 길로 넣음 */
-  window.JT_SAMPLE={what:'가상 직원 4명과 휴가 기록 11건',ask:false,go:'#listNote',fill:function(){
+  window.JT_SAMPLE={what:'가상 직원 4명과 휴가 기록 12건',ask:false,go:'#listNote',fill:function(){
     if((S.staff.length||S.recs.length)&&!window.confirm('지금 저장된 직원 명단과 휴가 기록 대신 가상 예시를 넣을까요?\n(지금 기록은 지워집니다. 필요하면 먼저 「파일로 저장」하세요)'))return false;
     var st=[{id:'s_ex1',name:'김하늘',hire:'2019-03-04',basis:'fiscal'},{id:'s_ex2',name:'이바다',hire:'2023-07-17',basis:'fiscal'},{id:'s_ex3',name:'박구름',hire:'2026-02-02',basis:'hire'},{id:'s_ex4',name:'최노을',hire:'2015-09-01',basis:'fiscal'}];
     var rc=[['s_ex1','annual','2026-03-23','2026-03-24'],['s_ex1','pm','2026-07-10','2026-07-10'],['s_ex1','annual','2026-11-16','2026-11-18'],['s_ex1','family','2026-12-07','2026-12-08'],
-      ['s_ex2','annual','2026-05-04','2026-05-04'],['s_ex2','am','2026-11-20','2026-11-20'],['s_ex2','sick','2026-09-14','2026-09-15'],['s_ex2','annual','2026-12-24','2026-12-24'],
+      ['s_ex2','annual','2026-05-04','2026-05-04'],['s_ex2','am','2026-11-20','2026-11-20'],['s_ex2','sick','2026-09-14','2026-09-15'],['s_ex2','annual','2026-12-24','2026-12-24'],['s_ex2','hour','2026-12-11','2026-12-11','',2],
       ['s_ex3','annual','2026-11-27','2026-11-27'],['s_ex4','annual','2026-11-17','2026-11-19'],['s_ex4','etc','2026-12-29','2026-12-30','보상휴가']];
     S.staff=st.map(normStaff).filter(Boolean);
-    S.recs=rc.map(function(r){return normRec({sid:r[0],kind:r[1],from:r[2],to:r[3],etc:r[4]||''});}).filter(Boolean);
-    selId=null;save();resetStaffForm();resetRecForm();renderTable();
+    S.recs=rc.map(function(r){return normRec({sid:r[0],kind:r[1],from:r[2],to:r[3],etc:r[4]||'',hours:r[5]});}).filter(Boolean);
+    S.dayHours=DAYH_DEF;selId=null;save();resetStaffForm();resetRecForm();renderTable();
     $('listNote').textContent='가상 예시: 직원 '+S.staff.length+'명, 기록 '+S.recs.length+'건을 넣었습니다(11월 셋째 주에 휴가가 겹치는 예). 다 보고 나면 "적은 내용 모두 지우기"를 누르세요.';
   }};
 
