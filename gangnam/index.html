@@ -6,12 +6,12 @@
 <meta name="robots" content="index, follow">
 <title>지역 공동 도구 — 강남복지이음도구 제안 | 사회복지사 업무 도구</title>
 <!--meta:start-->
-<meta name="description" content="한 지역의 사회복지시설 종사자가 함께 쓰는 게시판 하나. 지금 하는 프로그램·일정·나눔·「찾습니다」 글과 기관별 키워드·문의처를 올리고, 낱말로 찾아 전화로 묻습니다. 구글 아이디 없이 기관명과 비밀번호로 들어오고, 입력은 대화창이 순서대로 묻습니다. 기관 정보만 넣습…">
+<meta name="description" content="2026년 11월에 쓴 제안 초안입니다(지금은 멈춤). 한 지역의 사회복지시설 종사자가 함께 쓰는 게시판 하나 — 프로그램·일정·나눔·「찾습니다」 글과 기관별 키워드·문의처를 올리고, 낱말로 찾아 전화로 묻는 틀. 시연 화면(가상 자료)이 있습니다.">
 <link rel="canonical" href="https://jahwalktg.github.io/welfare-tools/gangnam/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="사회복지사 업무 도구">
-<meta property="og:title" content="지역 공동 도구 — 강남구 시범 제안·시연 | 사회복지사 업무 도구">
-<meta property="og:description" content="한 지역의 사회복지시설 종사자가 함께 쓰는 게시판 하나. 지금 하는 프로그램·일정·나눔·「찾습니다」 글과 기관별 키워드·문의처를 올리고, 낱말로 찾아 전화로 묻습니다. 구글 아이디 없이 기관명과 비밀번호로 들어오고, 입력은 대화창이 순서대로 묻습니다. 기관 정보만 넣습…">
+<meta property="og:title" content="지역 공동 도구 — 강남복지이음도구 제안(초안) | 사회복지사 업무 도구">
+<meta property="og:description" content="2026년 11월에 쓴 제안 초안입니다(지금은 멈춤). 한 지역의 사회복지시설 종사자가 함께 쓰는 게시판 하나 — 프로그램·일정·나눔·「찾습니다」 글과 기관별 키워드·문의처를 올리고, 낱말로 찾아 전화로 묻는 틀. 시연 화면(가상 자료)이 있습니다.">
 <meta property="og:url" content="https://jahwalktg.github.io/welfare-tools/gangnam/">
 <meta property="og:image" content="https://jahwalktg.github.io/welfare-tools/og.png">
 <meta property="og:image:width" content="1200">
@@ -34,6 +34,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tag{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--amber-bg);color:var(--amber);font-weight:800;font-size:13px;margin-bottom:6px}
 h1{margin:0 0 6px;font-size:30px;line-height:1.25}
 .lead{margin:0 0 16px;font-size:18px;max-width:70ch}
+.now{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:var(--amber-bg);border:1.5px solid var(--amber-line);font-size:16px;max-width:70ch}
+.now b{color:var(--amber)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
 .btn{min-height:46px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);font-weight:700;text-decoration:none;color:var(--text);display:inline-flex;align-items:center}
 .btn.main{background:var(--blue);border-color:var(--blue);color:var(--btn-text)}
@@ -66,15 +68,16 @@ th{background:var(--bg)}
 .ask li::before{content:"☐ ";color:var(--muted)}
 .muted{color:var(--muted);font-size:14px;margin:8px 0 0}
 .foot{margin-top:24px;padding:14px 4px 0;border-top:1.5px solid var(--line);font-size:15px;color:var(--muted)}
-@media print{.bar,.crumb{display:none!important}body{background:#fff;color:#000;font-size:13px}section.part{break-inside:avoid;border:0;padding:0 0 10px;margin:0 0 10px}.pic{color:#000;background:#eee}h1{font-size:22px}}
+@media print{.bar,.crumb{display:none!important}body{background:#fff;color:#000;font-size:13px}section.part{break-inside:avoid;border:0;padding:0 0 10px;margin:0 0 10px}.pic{color:#000;background:#eee}h1{font-size:22px}.now{background:#fff;border-color:#999;font-size:12px;max-width:none;padding:6px 10px;margin:0 0 10px}.now b{color:#000}}
 </style>
 </head>
 <body>
 <div class="page">
   <p class="crumb"><a href="../index.html">사회복지사 업무 도구</a> &rsaquo; <a href="../index.html#together">함께 만들기</a></p>
-  <span class="tag">협의 전 초안 · 2026년 11월 · 시연 화면 있음</span>
+  <span class="tag">2026년 11월에 쓴 제안 초안 · 지금은 멈춤 · 시연 화면 있음</span>
   <h1>지역 공동 도구 — 강남복지이음도구 제안</h1>
   <p class="lead">강남구 사회복지시설 종사자가 함께 쓰는 <strong>게시판 하나</strong>입니다. 지금 하는 프로그램, 교육·행사 일정, 남는 물품·공간 나눔, 「이런 분 연계할 곳 아시는 분?」 하는 글을 올리고, 기관마다 <strong>키워드와 문의처</strong>만 남겨 둡니다. 낱말로 찾아서 맞는 기관이 보이면 전화해서 묻습니다. 세부는 사람이 묻고 답하며 이어집니다. 그게 이 도구의 쓰임입니다.</p>
+  <p class="now"><b>알림 (2027년 1월)</b> 이 제안은 초안에서 멈췄습니다. 여러 기관이 함께 쓰는 시범은 하지 않았고, 이 모양으로 따로 내놓지 않기로 했습니다. 「짧게 묻고, 나누고, 알리고, 자세한 것은 전화로」라는 생각은 담당자 부담을 더 줄인 모양으로 「강남 복지 찾기」의 종사자 칸에서 다듬고 있습니다(아직 연습 단계). 아래는 처음 제안한 내용 그대로이며, 같은 틀을 생각하는 분이 참고하시도록 남겨 둡니다.</p>
   <div class="bar"><a class="btn demo" href="../ieum/index.html" target="_blank" rel="noopener">▶ 시연 화면 열기 (가상 자료, 비밀번호 1234)</a><button class="btn main" type="button" onclick="window.print()">한 장으로 인쇄 (A4)</button><a class="btn" href="../index.html#aboutTitle">의견 보내기</a></div>
 
   <section class="part">
@@ -118,7 +121,7 @@ th{background:var(--bg)}
   <section class="part">
     <h2>운영</h2>
     <table>
-      <tr><th style="width:28%">만드는 것</th><td>구글 시트 한 장 + Apps Script 웹앱. 비용 0. 이미 만들어져 있습니다(전용 계정 gangnam.ieum@gmail.com 소유, 협의체가 정해지면 계정째 넘김). 시범 주소는 종사자 전용이라 보기 비밀번호가 필요하고, 여기 시연 화면은 가상 자료로 누구나 볼 수 있습니다.</td></tr>
+      <tr><th style="width:28%">만드는 것</th><td>구글 시트 한 장 + Apps Script 웹앱. 비용 0. 시험용으로 만들어 두었고(전용 계정 소유), 기관들이 함께 쓰는 운영은 하지 않고 있습니다. 여기 시연 화면은 가상 자료로 누구나 볼 수 있습니다.</td></tr>
       <tr><th>주관</th><td>강남복지재단(사회서비스 네트워크 사업)이나 강남구사회복지기관협의회처럼 <strong>시설 네트워크를 이미 맡고 있는 곳</strong>이 맡아야 오래 갑니다. 넘길 때는 시트를 그쪽 계정에 복사하면 됩니다.</td></tr>
       <tr><th>역할</th><td>시설마다 담당 1명(올리기·분기 확인) · 운영 담당 1~2명(기관 등록, 비밀번호 재설정, 매달 오는 정리 메일 보고 확인 부탁)</td></tr>
       <tr><th>갱신</th><td>매달 1일 운영 담당에게 「반년 넘게 안 고친 기관 · 오래 게시된 글 · 답 없는 찾습니다」 목록이 메일로 옵니다.</td></tr>
@@ -128,18 +131,18 @@ th{background:var(--bg)}
   </section>
 
   <section class="part">
-    <h2>단계 <small>날짜는 협의하며 조정</small></h2>
+    <h2>처음 생각한 단계 <small>진행하지 않았습니다</small></h2>
     <ol class="steps">
-      <li><b>2026년 11월 — 시연하며 뜻을 같이할 시설 3~5곳</b> 자활센터 + 종합사회복지관 + 노인복지관 + 장애인복지관 + 아동·청소년 시설처럼 유형을 섞습니다.</li>
-      <li><b>12월 — 기관 카드 채우기</b> 시범 기관의 키워드·문의처를 전화로 듣고 대신 넣어 드려도 됩니다. 비밀번호를 받아 등록.</li>
-      <li><b>2027년 1~3월 — 글 올리기 시범</b> 기관당 프로그램 2~3개, 일정, 나눔. 「찾습니다」가 실제로 답을 얻는지 봅니다.</li>
-      <li><b>4월 — 돌아보기</b> 전화했어요 횟수, 답 받은 찾습니다 수, 담당자 한 줄 의견.</li>
-      <li><b>5~6월 — 정식 제안</b> 재단·협의회에 주관을 부탁 → 강남구 전체로. 틀은 다른 구에도 나눠 줄 수 있습니다.</li>
+      <li><b>시연하며 뜻을 같이할 시설 3~5곳</b> 자활센터 + 종합사회복지관 + 노인복지관 + 장애인복지관 + 아동·청소년 시설처럼 유형을 섞습니다.</li>
+      <li><b>기관 카드 채우기</b> 시범 기관의 키워드·문의처를 전화로 듣고 대신 넣어 드려도 됩니다. 비밀번호를 받아 등록.</li>
+      <li><b>석 달쯤 글 올리기 시범</b> 기관당 프로그램 2~3개, 일정, 나눔. 「찾습니다」가 실제로 답을 얻는지 봅니다.</li>
+      <li><b>돌아보기</b> 전화했어요 횟수, 답 받은 찾습니다 수, 담당자 한 줄 의견.</li>
+      <li><b>정식 제안</b> 재단·협의회에 주관을 부탁 → 강남구 전체로. 틀은 다른 구에도 나눠 줄 수 있습니다.</li>
     </ol>
   </section>
 
   <section class="part">
-    <h2>부탁드리는 것</h2>
+    <h2>시범을 한다면 필요한 것</h2>
     <ul class="ask">
       <li>시범 시설 3~5곳과 담당자 1명씩</li>
       <li>기관 입력 비밀번호 하나 정해 알려 주기</li>
