@@ -53,11 +53,10 @@
     'meeting-timer': '회의시간 타이머 안건시간',
     'break-timer': '쉬는시간 휴식 교육재개 타이머',
     'focus-timer': '집중 뽀모도로 타이머',
-    'break-reminder': '스트레칭 휴식알림 눈쉬기',
-    'gangnam': '지역공동도구 다른지역 틀나눔 강남구 강남 이음도구 공동도구 게시판 키워드 찾습니다 나눔 일정 프로그램 제안 시연 협의 시설네트워크 연계 의뢰'
+    'break-reminder': '스트레칭 휴식알림 눈쉬기'
   };
   var ROLES = [
-    ['case', '사례관리·상담', ['search', 'benefit-find', 'basic', 'phone', 'guide', 'mask-privacy', 'date-calc', 'list-compare', 'doc-remake', 'easy-notice', 'prompt-notice', 'prompt-guide', 'repeat-checklist', 'gangnam']],
+    ['case', '사례관리·상담', ['search', 'benefit-find', 'basic', 'phone', 'guide', 'mask-privacy', 'date-calc', 'list-compare', 'doc-remake', 'easy-notice', 'prompt-notice', 'prompt-guide', 'repeat-checklist']],
     ['prog', '프로그램·교육', ['attendance', 'cert-print', 'group-maker', 'random-pick', 'survey-tally', 'asis', 'doc-remake', 'budget-verify', 'prompt-survey', 'break-timer', 'qr', 'file-tools', 'face-mask']],
     ['org', '지역조직·자원봉사', ['attendance', 'group-maker', 'survey-tally', 'show-vote', 'newsletter', 'greeting', 'qr', 'map', 'labels', 'cert-print', 'doc-remake', 'easy-notice']],
     ['acct', '행정·회계', ['asis-acc', 'budget-verify', 'search', 'guide', 'work-board', 'eval-folders', 'repeat-checklist', 'leave-tracker', 'date-calc', 'excel', 'form-overlay', 'asis', 'form-prompt', 'doc-remake', 'easy-notice', 'style-card', 'prompt-minutes', 'show-vote', 'shortcuts']],
