@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="index, follow">
+<title>예산표 검산기 | 사회복지사 업무 도구</title>
+<!--meta:start-->
+<meta name="description" content="사업계획서·보조금 신청서의 예산표를 붙여 넣으면 줄마다 산출 근거의 곱셈을 다시 하고, 적힌 금액·소계·합계와 맞춰 봅니다. 회기 수·인원과 다른 줄도 알려 줍니다. AI 없이 이 브라우저 안에서만 계산하고 저장하지 않습니다.">
+<link rel="canonical" href="https://jahwalktg.github.io/welfare-tools/budget-verify/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="사회복지사 업무 도구">
+<meta property="og:title" content="예산표 검산기 | 사회복지사 업무 도구">
+<meta property="og:description" content="사업계획서·보조금 신청서의 예산표를 붙여 넣으면 줄마다 산출 근거의 곱셈을 다시 하고, 적힌 금액·소계·합계와 맞춰 봅니다. 회기 수·인원과 다른 줄도 알려 줍니다. AI 없이 이 브라우저 안에서만 계산하고 저장하지 않습니다.">
+<meta property="og:url" content="https://jahwalktg.github.io/welfare-tools/budget-verify/">
+<meta property="og:image" content="https://jahwalktg.github.io/welfare-tools/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<!--meta:end-->
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<!-- 이 파일은 직접 고치지 않는다. 원본: 사회복지사업무도구\도구\budget_verify\ (template.html·engine.js·app.js·sample*.js) → node build.js -->
+<style>
+:root{
+  --blue:#1A6EFF; --navy:#1A2B50; --red:#C62E3A; --green:#1F8A4C;
+  --bg:#F3F6FC; --surface:#FFFFFF; --line:#D5DDEC;
+  --text:#1A2B50; --muted:#5B6885;
+  --blue-bg:#E8F0FF; --amber:#8A5A00; --amber-bg:#FFF1CC; --amber-line:#E5B93C; --green-bg:#E3F5EA; --red-bg:#FDECEE; --btn-text:#FFFFFF;
+  --font:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --blue:#6BA1FF; --navy:#27407A; --red:#FF7A84; --green:#5FD08E;
+    --bg:#0E1630; --surface:#17224A; --line:#2F3F73;
+    --text:#EAF0FF; --muted:#A9B6DA;
+    --blue-bg:#1C2D5E; --amber:#FFD166; --amber-bg:#3A2F10; --amber-line:#8F7420; --green-bg:#123524; --red-bg:#3D1620; --btn-text:#0E1630;
+  }
+}
+:root[data-theme="dark"]{
+  --blue:#6BA1FF; --navy:#27407A; --red:#FF7A84; --green:#5FD08E;
+  --bg:#0E1630; --surface:#17224A; --line:#2F3F73;
+  --text:#EAF0FF; --muted:#A9B6DA;
+  --blue-bg:#1C2D5E; --amber:#FFD166; --amber-bg:#3A2F10; --amber-line:#8F7420; --green-bg:#123524; --red-bg:#3D1620; --btn-text:#0E1630;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%;word-break:keep-all;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrapall{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+.crumb{margin:0;color:var(--muted);font-size:15px}
+.crumb a{color:inherit}
+h1{margin:2px 0 4px;font-size:30px;line-height:1.25}
+.lead{margin:0 0 12px;color:var(--muted)}
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:19px}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld label{font-size:14px;color:var(--muted);font-weight:600}
+input[type=text],input[type=number],select,textarea{min-height:46px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);font-size:17px;max-width:100%}
+input[type=number]{width:120px}
+input[type=text].money{width:170px}
+textarea{width:100%;min-height:190px;font-size:14px;font-family:Consolas,"D2Coding","Malgun Gothic",monospace;white-space:pre;overflow:auto;tab-size:14}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);font-weight:600}
+.btn-main{background:var(--blue);border-color:var(--blue);color:var(--btn-text)}
+.hint{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.note{margin:12px 0 14px;padding:10px 12px;border-radius:10px;background:var(--amber-bg);border:1.5px solid var(--amber-line);font-size:14.5px}
+.note b{white-space:nowrap}
+.big{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:0 0 12px}
+.big .box{padding:10px 14px;border-radius:12px;background:var(--bg);border:1.5px solid var(--line);min-width:0}
+.big .box .k{font-size:14px;color:var(--muted)}
+.big .box .v{font-size:26px;font-weight:800;line-height:1.3;font-variant-numeric:tabular-nums}
+.big .box .s{font-size:13.5px;color:var(--muted)}
+.big .box.warn{background:var(--amber-bg);border-color:var(--amber-line)}
+.big .box.good{background:var(--green-bg);border-color:var(--green)}
+.big .box.wide{grid-column:span 2}
+@media (max-width:520px){.big .box.wide{grid-column:auto}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:var(--bg);font-size:14px;white-space:nowrap}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.no{color:var(--muted);text-align:right;width:1%;white-space:nowrap}
+td.basis{white-space:pre-wrap;font-size:14.5px;min-width:180px}
+.tblwrap{overflow-x:auto;max-width:100%;margin-top:10px}
+tr.diff td{background:var(--amber-bg)}
+tr.nobasis td,tr.noamount td{background:var(--red-bg)}
+tr.sum td{font-weight:700;background:var(--blue-bg)}
+tr.sum.diff td{background:var(--amber-bg)}
+tr.head td{color:var(--muted);font-size:14px}
+.f{display:block;font-size:13.5px;color:var(--muted);white-space:normal}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:13.5px;font-weight:700;white-space:nowrap}
+.tag.ok{background:var(--green-bg);color:var(--green)}
+.tag.diff{background:var(--amber-line);color:#3A2600}
+.tag.none{background:var(--red-bg);color:var(--red);border:1px solid var(--red)}
+.tag.see{background:var(--surface);color:var(--muted);border:1px solid var(--line)}
+.more{display:block;margin-top:4px;font-size:13.5px;font-weight:400;white-space:normal}
+.more.fix{color:var(--text)}
+.more.see{color:var(--muted)}
+.chk{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:15px}
+.chk input{width:20px;height:20px}
+.uses{margin-top:20px}
+.uses h2{font-size:19px;margin:0 0 4px}
+.uses ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.uses li{padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);font-size:15px}
+.foot{margin-top:24px;padding:14px 4px 0;border-top:1.5px solid var(--line);font-size:15px;color:var(--muted)}
+.foot p{margin:0 0 4px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:92vw}
+.toast.show{opacity:1}
+[hidden]{display:none!important}
+.shot .card.in,.shot .note,.shot #jtUpdToast{display:none!important}
+@media print{.card.in,.uses,.foot,.actions,.toast,.note,.lead,.crumb{display:none!important} body{background:#fff} .card{border:0;padding:0}}
+</style>
+</head>
+<body>
+<div class="wrapall">
+  <p class="crumb"><a href="../index.html">사회복지사 업무 도구</a> › <a href="../index.html#office">사무 도우미</a></p>
+  <h1>예산표 검산기</h1>
+  <p class="lead">사업계획서·보조금 신청서의 예산표를 붙여 넣으면 줄마다 산출 근거의 곱셈을 다시 하고, 적힌 금액·소계·합계와 맞춰 봅니다. 회기 수와 다른 횟수도 알려 줍니다.</p>
+  <p class="note"><b>하는 일</b> 곱셈과 덧셈을 다시 해 보기. <b>하지 않는 일</b> 단가가 적절한지, 지침·기준에 맞는지, 비목이 맞는지 보기 — 그건 사람이 봅니다. 붙여 넣은 내용은 이 브라우저 밖으로 나가지 않고, 저장하지 않습니다.</p>
+
+  <section class="card in">
+    <h2>① 예산표 붙여 넣기</h2>
+    <label for="src" class="hint" style="display:block;margin:0 0 4px">엑셀·한글의 표를 제목 줄까지 긁어 복사(Ctrl+C)한 뒤 아래 칸에 붙여 넣으세요(Ctrl+V). 표가 아니라 「강사료 100,000원×12회=1,200,000원」처럼 줄로 적은 글도 됩니다. 이름·전화번호 같은 개인정보가 든 칸은 빼고 붙여 주세요.</label>
+    <textarea id="src" spellcheck="false" placeholder="항목	산출 근거	금액&#10;강사료	100,000원×2시간×12회	2,400,000&#10;다과비	3,000원×20명×12회	720,000&#10;합계		3,120,000"></textarea>
+    <div class="row" style="margin-top:10px">
+      <div class="fld"><label for="optUnit">금액 칸 단위</label>
+        <select id="optUnit"><option value="0">알아서</option><option value="1">원</option><option value="1000">천원</option></select></div>
+      <div class="fld"><label for="optSessions">프로그램 회기 수 (비워도 됨)</label><input type="number" id="optSessions" min="1" inputmode="numeric" placeholder="예: 12"></div>
+      <div class="fld"><label for="optPeople">참여 인원 (비워도 됨)</label><input type="number" id="optPeople" min="1" inputmode="numeric" placeholder="예: 20"></div>
+      <div class="fld" id="totalFld" hidden><label for="optTotal">따로 적힌 총액 (합계 줄이 없을 때)</label><input type="text" id="optTotal" class="money" inputmode="numeric" placeholder="예: 3,120,000"></div>
+      <button class="btn" id="btnClear" type="button">비우기</button>
+    </div>
+    <p class="hint">회기 수·참여 인원을 적으면 그와 다른 횟수, 그보다 많은 인원이 나온 줄을 「한 번 더 볼 곳」으로 알려 줍니다. 틀렸다는 뜻은 아닙니다(준비 모임·강사 인원처럼 다를 수 있어요).</p>
+  </section>
+
+  <section class="card in" id="mapCard" hidden>
+    <h2>② 칸 확인</h2>
+    <p class="hint" style="margin:0 0 8px">제목 줄을 보고 어림한 것입니다. 다르면 바꿔 주세요.</p>
+    <div class="row" id="mapRow"></div>
+    <p class="hint" id="mapItems"></p>
+  </section>
+
+  <section class="card" id="resCard" hidden>
+    <h2>③ 검산 결과</h2>
+    <div class="big" id="sumBoxes"></div>
+    <div class="row actions">
+      <button class="btn btn-main" id="btnCopyReport" type="button">다시 볼 곳 글로 복사</button>
+      <button class="btn" id="btnCopyTable" type="button">계산값을 붙인 표 복사</button>
+      <button class="btn" id="btnPrint" type="button">인쇄</button>
+      <label class="chk"><input type="checkbox" id="onlyIssues"> 다시 볼 곳만 보기</label>
+    </div>
+    <div class="tblwrap"><table id="resTable">
+      <thead><tr><th>줄</th><th>항목</th><th>산출 근거</th><th>다시 계산</th><th>적힌 금액</th><th>살펴본 결과</th></tr></thead>
+      <tbody id="resBody"></tbody>
+    </table></div>
+    <p class="hint">「다시 계산」의 작은 글씨는 이 도구가 산출 근거를 어떻게 읽었는지입니다. 잘못 읽었다면 그 줄은 손으로 확인해 주세요. 「다시 볼 곳」은 틀렸다는 뜻이 아니라, 적힌 금액과 다시 계산한 값이 달라 한 번 보시라는 표시입니다.</p>
+  </section>
+
+  <section class="uses">
+    <h2>이럴 때 좋아요</h2>
+    <ul>
+      <li>사업계획서·보조금 신청서를 내기 전에, 예산표의 곱셈과 합계가 맞는지 마지막으로 한 번 볼 때</li>
+      <li>회기 수나 인원을 바꿨는데, 예산표 어느 줄을 같이 고쳐야 하는지 찾을 때</li>
+      <li>AI가 만들어 준 예산표를 그대로 믿지 않고 숫자를 다시 맞춰 볼 때</li>
+    </ul>
+  </section>
+
+  <footer class="foot">
+    <p><strong>입력은 이 PC 브라우저 안에서만 계산하고 저장하지 않습니다.</strong> AI를 쓰지 않고, 곱셈과 덧셈만 다시 해 봅니다. 가상 예시의 단가·금액은 전부 지어낸 숫자입니다. 마지막 확인은 사람이 합니다.</p>
+    <p>만든 사람: 서울강남지역자활센터 김태균</p>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* 예산표 검산 — 계산 부분(화면과 떨어져 있음). 시험: node tests/engine.test.js
+   하는 일: 산출 근거의 곱셈·덧셈을 다시 하고, 적힌 금액·소계·합계와 맞춰 본다.
+   하지 않는 일: 단가가 적절한지, 지침·기준에 맞는지 보는 것. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.BudgetCheck = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var UNITS = ['천원', '만원', '원', '회기', '회차', '차시', '회', '명', '인', '개월', '월', '주', '일', '시간', '분',
+    '개', '부', '매', '권', '식', '박', '대', '곳', '팀', '조', '세트', '병', '통', '장', '벌', '끼', 'km', '%'];
+  var PER_UNITS = ['회', '회기', '명', '인', '개', '일', '식', '부', '월', '개월', '시간', '박'];
+  var SUM_RE = /^(소계|합계|총계|총합계|계|합|총액|총사업비|총예산|총예산액)$/;
+
+  function toNum(s) { return parseFloat(String(s).replace(/,/g, '')); }
+  function fmt(n) {
+    if (n == null || isNaN(n)) return '';
+    var r = Math.round(n * 100) / 100;
+    var neg = r < 0; r = Math.abs(r);
+    var parts = String(r).split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-' : '') + parts.join('.');
+  }
+
+  /* 금액 글자 → 원. 숫자가 없으면 null. 「천원」「만원」이 붙어 있으면 그만큼 곱한다. */
+  function parseMoney(s) {
+    if (s == null) return null;
+    var m = String(s).replace(/\s+/g, '').match(/(-?\d[\d,]*(?:\.\d+)?)(천원|만원|억원)?/);
+    if (!m) return null;
+    var n = toNum(m[1]);
+    if (isNaN(n)) return null;
+    if (m[2] === '천원') n *= 1000; else if (m[2] === '만원') n *= 10000; else if (m[2] === '억원') n *= 100000000;
+    return n;
+  }
+  function hasExplicitUnit(s) { return /천원|만원|억원/.test(String(s || '')); }
+
+  function normMul(s) {
+    return String(s).replace(/[×✕✖＊*]/g, '×')
+      .replace(/([0-9가-힣%\)])\s*[xX]\s*(?=[\d\(])/g, '$1×');
+  }
+
+  /* 글 한 토막에서 곱할 숫자 하나를 고른다. 첫 토막은 맨 뒤 숫자, 그 뒤 토막은 맨 앞 숫자.
+     「1회당」「1인」처럼 기준을 적은 숫자와 괄호 안 설명은 건너뛴다. */
+  function readFactor(piece, pickLast) {
+    var bare = piece.replace(/\([^()]*\)/g, ' ');
+    var src = /\d/.test(bare) ? bare : piece;
+    var re = /(\d[\d,]*(?:\.\d+)?)/g, m, found = [];
+    while ((m = re.exec(src))) {
+      var rest = src.slice(m.index + m[0].length).replace(/^\s+/, '');
+      var unit = '';
+      for (var i = 0; i < UNITS.length; i++) { if (rest.indexOf(UNITS[i]) === 0) { unit = UNITS[i]; break; } }
+      var after = rest.slice(unit.length);
+      found.push({ n: toNum(m[1]), unit: unit, per: /^당/.test(after) });
+    }
+    if (!found.length) return null;
+    var real = found.filter(function (f) { return !f.per; });
+    if (real.length > 1) {
+      var noOne = real.filter(function (f) { return !(f.n === 1 && PER_UNITS.indexOf(f.unit) >= 0); });
+      if (noOne.length) real = noOne;
+    }
+    if (!real.length) real = found;
+    var f = pickLast ? real[real.length - 1] : real[0];
+    var out = { n: f.n, unit: f.unit };
+    if (out.unit === '천원') { out.n *= 1000; out.unit = '원'; }
+    else if (out.unit === '만원') { out.n *= 10000; out.unit = '원'; }
+    else if (out.unit === '%') { out.shown = fmt(f.n) + '%'; out.n = f.n / 100; }
+    return out;
+  }
+
+  /* 「a×b×c + d×e」 한 토막을 계산한다. */
+  function evalExpr(seg) {
+    var parts = seg.split(/[+＋]/), terms = [], bad = false, anyMul = false;
+    parts.forEach(function (part) {
+      if (!/\d/.test(part)) { if (part.trim()) bad = true; return; }
+      var pieces = part.split('×');
+      var factors = pieces.map(function (p, i) { return readFactor(p, pieces.length === 1 || i === 0); });
+      if (factors.some(function (f) { return !f; })) { bad = true; return; }
+      if (factors.length > 1) anyMul = true;
+      var v = factors.reduce(function (a, f) { return a * f.n; }, 1);
+      terms.push({ factors: factors, value: Math.round(v * 100) / 100 });
+    });
+    var value = terms.reduce(function (a, t) { return a + t.value; }, 0);
+    return {
+      terms: terms, value: value, anyMul: anyMul,
+      ok: !bad && terms.length > 0 && (anyMul || terms.length > 1),
+      formula: terms.map(function (t) {
+        return t.factors.map(function (f) { return f.shown || fmt(f.n); }).join(' × ');
+      }).join(' + ')
+    };
+  }
+
+  /* 한 줄: 「식 = 결과」 또는 「식 = 식 = 결과」 */
+  function parseLine(line) {
+    var s = normMul(line);
+    if (/÷/.test(s) || /\d\s*\/\s*\d/.test(s)) return { ok: false, reason: 'div' };
+    var segs = s.split('=').map(function (x) { return x.trim(); }).filter(function (x) { return x !== ''; });
+    if (!segs.length) return { ok: false, reason: 'none' };
+    var exprs = [], stated = null;
+    segs.forEach(function (seg, i) {
+      var isExpr = /×/.test(seg) || (i === 0 && /[+＋]/.test(seg));
+      if (isExpr) exprs.push(evalExpr(seg));
+      else if (i > 0 && i === segs.length - 1) stated = parseMoney(seg);
+    });
+    if (!exprs.length) {
+      var one = readFactor(segs[0], true);
+      return { ok: false, reason: 'nomul', single: one ? one.n : null, stated: stated };
+    }
+    if (exprs.some(function (e) { return !e.ok; })) return { ok: false, reason: 'unread' };
+    var issues = [];
+    for (var i = 1; i < exprs.length; i++) {
+      var lead = exprs[i].terms[0].factors[0].n, prev = exprs[i - 1].value;
+      if (Math.abs(lead - prev) > 0.5) issues.push({ kind: 'chain', expected: prev, written: lead });
+    }
+    var last = exprs[exprs.length - 1];
+    return { ok: true, value: last.value, formula: last.formula, terms: last.terms, stated: stated, issues: issues };
+  }
+
+  /* 산출 근거 한 칸(여러 줄일 수 있음) */
+  function parseBasis(text) {
+    var lines = String(text == null ? '' : text).split(/\r?\n/).map(function (l) { return l.trim(); })
+      .filter(function (l) { return /\d/.test(l); });
+    if (!lines.length) return { ok: false, reason: 'none' };
+    var parts = [], statedTotal = null, issues = [], anyMul = false, reason = null;
+    lines.forEach(function (line) {
+      if (reason) return;
+      if (/^(=|(소\s*계|합\s*계|총\s*계|계)\s*[:：=\s])/.test(line) && !/×/.test(normMul(line))) {
+        statedTotal = parseMoney(line.replace(/^[^0-9\-]*/, '')); return;
+      }
+      var r = parseLine(line);
+      if (r.ok) {
+        anyMul = true;
+        if (r.stated != null && Math.abs(r.stated - r.value) > 0.5 && lines.length > 1)
+          issues.push({ kind: 'line', formula: r.formula, expected: r.value, written: r.stated });
+        r.issues.forEach(function (x) { issues.push(x); });
+        parts.push(r);
+      } else if (r.reason === 'nomul' && r.single != null && lines.length > 1) {
+        parts.push({ value: r.single, formula: fmt(r.single), terms: [{ factors: [{ n: r.single, unit: '원' }], value: r.single }], stated: null, flat: true });
+      } else reason = r.reason;
+    });
+    if (reason) return { ok: false, reason: reason };
+    if (!parts.length || !(anyMul || parts.length > 1)) return { ok: false, reason: 'nomul' };
+    var value = parts.reduce(function (a, p) { return a + p.value; }, 0);
+    var stated = statedTotal;
+    if (stated == null && parts.length === 1) stated = parts[0].stated;
+    var terms = [];
+    parts.forEach(function (p) { p.terms.forEach(function (t) { terms.push(t); }); });
+    return {
+      ok: true, value: value, stated: stated, terms: terms, issues: issues,
+      formula: parts.map(function (p) { return p.formula; }).join(' + ')
+    };
+  }
+
+  /* 붙여 넣은 글 → 줄·칸. 엑셀에서 복사한 글(탭으로 나뉨, 칸 안 줄바꿈은 따옴표)을 읽는다. */
+  function parseTable(text) {
+    text = String(text == null ? '' : text).replace(/\r\n?/g, '\n');
+    var unitHint = null;
+    if (/단위\s*[:：]?\s*천\s*원/.test(text)) unitHint = 1000;
+    else if (/단위\s*[:：]?\s*원/.test(text)) unitHint = 1;
+    var hasTabs = text.indexOf('\t') >= 0;
+    var rows = [];
+    if (!hasTabs) {
+      text.split('\n').forEach(function (l) { if (l.trim()) rows.push([l.trim()]); });
+      return { rows: rows, hasTabs: false, unitHint: unitHint };
+    }
+    var row = [], cell = '', i = 0, q = false, atStart = true;
+    while (i < text.length) {
+      var c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += c;
+      } else if (c === '"' && atStart) { q = true; }
+      else if (c === '\t') { row.push(cell); cell = ''; atStart = true; i++; continue; }
+      else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; atStart = true; i++; continue; }
+      else cell += c;
+      atStart = false; i++;
+    }
+    row.push(cell); rows.push(row);
+    rows = rows.map(function (r) { return r.map(function (x) { return x.trim(); }); })
+      .filter(function (r) { return r.some(function (x) { return x !== ''; }); });
+    return { rows: rows, hasTabs: true, unitHint: unitHint };
+  }
+
+  function isPureNumber(s) { return /^-?[\d,]+(\.\d+)?\s*(원|천원|만원)?$/.test(String(s).replace(/\s+/g, '')); }
+
+  /* 어느 칸이 무엇인지 어림한다. 화면에서 고칠 수 있다. */
+  function guessMap(rows, hasTabs) {
+    var map = { header: -1, basis: -1, amount: -1, price: -1, qty: -1, times: -1, unit: null, names: [], items: [] };
+    if (!hasTabs) { map.basis = 0; return map; }
+    var width = rows.reduce(function (a, r) { return Math.max(a, r.length); }, 0);
+    for (var h = 0; h < Math.min(4, rows.length); h++) {
+      var r = rows[h];
+      var filled = r.filter(function (x) { return x !== ''; });
+      var big = r.some(function (x) { var n = parseMoney(x); return isPureNumber(x) && n != null && Math.abs(n) >= 1000; });
+      var key = r.some(function (x) { return /산출|근거|금액|예산|단가|수량|횟수|세목|항목|비목|내역|구분/.test(x); });
+      if (!big && key && filled.length >= 2) { map.header = h; break; }
+    }
+    var body = rows.slice(map.header + 1);
+    for (var c = 0; c < width; c++) map.names.push(map.header >= 0 ? (rows[map.header][c] || '') : '');
+    if (map.header >= 0) {
+      map.names.forEach(function (name, c) {
+        var n = name.replace(/\s+/g, '');
+        if (/산출|근거|기초|내역|산식/.test(n)) { if (map.basis < 0) map.basis = c; }
+        else if (/단가/.test(n)) map.price = c;
+        else if (/횟수|회수|회기|^회$/.test(n)) map.times = c;
+        else if (/수량|인원|개수|^명$/.test(n)) map.qty = c;
+        else if (/금액|예산|소요|사업비|비용|총액|합계|계$/.test(n)) map.amount = c;
+        if (/천원/.test(n) && /금액|예산|소요|사업비|비용|계/.test(n)) map.unit = 1000;
+      });
+    }
+    function share(c, test) {
+      var cells = body.map(function (r) { return r[c] || ''; }).filter(function (x) { return x !== ''; });
+      if (!cells.length) return 0;
+      return cells.filter(test).length / cells.length;
+    }
+    if (map.basis < 0) {
+      var best = 0;
+      for (var c2 = 0; c2 < width; c2++) {
+        var s = share(c2, function (x) { return /×/.test(normMul(x)); });
+        if (s > best && s >= 0.3) { best = s; map.basis = c2; }
+      }
+    }
+    if (map.amount < 0) {
+      for (var c3 = width - 1; c3 >= 0; c3--) {
+        if (c3 === map.basis || c3 === map.price || c3 === map.qty || c3 === map.times) continue;
+        if (share(c3, isPureNumber) >= 0.6) { map.amount = c3; break; }
+      }
+    }
+    var edge = Math.max(map.basis, map.amount);
+    for (var c4 = 0; c4 < width; c4++) {
+      if (c4 === map.basis || c4 === map.amount || c4 === map.price || c4 === map.qty || c4 === map.times) continue;
+      if (edge >= 0 && c4 > edge) continue;
+      if (/비고|메모|참고/.test(map.names[c4] || '')) continue;
+      map.items.push(c4);
+    }
+    return map;
+  }
+
+  function sumLabel(s) {
+    var t = String(s || '').replace(/[\s\[\]\(\)<>〈〉·:：\-_*]/g, '');
+    return SUM_RE.test(t) ? t : null;
+  }
+
+  /* 줄마다 검산. opts: { unit(금액 칸 단위 1|1000), sessions(회기 수), people(참여 인원), total(따로 적은 총액) } */
+  function checkTable(rows, map, opts) {
+    opts = opts || {};
+    var unit = opts.unit || map.unit || 1;
+    var tol = unit >= 1000 ? 999 : 0.5;
+    var out = [], details = [], carry = [];
+    var body = rows.slice(map.header + 1);
+
+    body.forEach(function (r, idx) {
+      var lineNo = idx + 1;
+      var first = '';
+      for (var i = 0; i < r.length; i++) { if (r[i] !== '') { first = r[i]; break; } }
+      var basisText = map.basis >= 0 ? (r[map.basis] || '') : '';
+      var amountCell = map.amount >= 0 ? (r[map.amount] || '') : '';
+      var amount = null;
+      if (map.amount >= 0) {
+        amount = parseMoney(amountCell);
+        if (amount != null && !hasExplicitUnit(amountCell)) amount *= unit;
+      }
+      var label = sumLabel(first);
+      var item;
+      if (map.items.length) {
+        /* 합쳐진 칸: 윗줄에만 적힌 이름(관·항)을 아랫줄로 이어 붙인다. 소계·합계 줄은 이어 붙이지 않는다. */
+        var cells = map.items.map(function (c) { return r[c] || ''; });
+        var lastFilled = -1;
+        cells.forEach(function (x, i) { if (x) lastFilled = i; });
+        if (label || lastFilled < 0) item = cells.filter(function (x) { return x; }).join(' › ');
+        else {
+          var parts = [];
+          for (var ci = 0; ci <= lastFilled; ci++) {
+            if (cells[ci]) { carry.length = ci; carry[ci] = cells[ci]; }
+            if (cells[ci] || carry[ci]) parts.push(cells[ci] || carry[ci]);
+          }
+          item = parts.join(' › ');
+        }
+      }
+      else item = String(basisText).split('\n')[0].replace(/[\d(（].*$/, '').replace(/[:：\s]+$/, '').trim();
+
+      if (!label && map.amount < 0) {
+        var m = String(first).match(/^\s*[\[\(<]?\s*(소\s*계|합\s*계|총\s*합\s*계|총\s*계|계|총\s*액|총\s*사업비|총\s*예산)\s*[\]\)>]?\s*[:：]?\s*(?=[\d-])/);
+        if (m) { label = m[1].replace(/\s+/g, ''); amount = parseMoney(String(first).slice(m[0].length)); }
+      }
+      if (label) { out.push({ type: 'sum', line: lineNo, label: label, sub: /소계/.test(label), amount: amount, raw: r }); return; }
+
+      var b = parseBasis(basisText);
+      var computed = null, formula = '', source = '';
+      if (b.ok) { computed = b.value; formula = b.formula; source = 'basis'; }
+      else if (map.price >= 0) {
+        var p = parseMoney(r[map.price]);
+        if (p != null) {
+          var q = map.qty >= 0 ? parseMoney(r[map.qty]) : null, t = map.times >= 0 ? parseMoney(r[map.times]) : null;
+          var fs = [p]; if (q != null) fs.push(q); if (t != null) fs.push(t);
+          if (fs.length > 1) {
+            computed = fs.reduce(function (a, x) { return a * x; }, 1); formula = fs.map(fmt).join(' × '); source = 'cols';
+            b = { ok: true, value: computed, terms: [{ factors: [{ n: p, unit: '원' }].concat(q != null ? [{ n: q, unit: '' }] : [], t != null ? [{ n: t, unit: '회' }] : []), value: computed }], issues: [], stated: null };
+          }
+        }
+      }
+      if (amount == null && map.amount < 0 && b.ok) amount = b.stated;
+      if (computed == null && amount == null) {
+        if (item || basisText) out.push({ type: 'head', line: lineNo, item: item || basisText, raw: r });
+        return;
+      }
+      var row = { type: 'row', line: lineNo, item: item, basis: basisText, formula: formula, computed: computed, amount: amount, status: 'ok', notes: [], hints: [], raw: r };
+      if (computed != null && amount != null) {
+        row.diff = amount - computed;
+        if (Math.abs(row.diff) > tol) row.status = 'diff';
+        else if (Math.abs(row.diff) > 0.5) row.notes.push('천원 단위로 맞춘 차이 ' + fmt(row.diff) + '원');
+      } else if (computed != null) row.status = 'noamount';
+      else { row.status = 'nobasis'; row.reason = b.reason; }
+
+      if (b.ok) {
+        (b.issues || []).forEach(function (x) {
+          if (x.kind === 'line') row.notes.push('근거 안의 「' + x.formula + '」는 ' + fmt(x.expected) + '인데 ' + fmt(x.written) + '으로 적혀 있음');
+          else row.notes.push('이어 쓴 식에서 앞 결과는 ' + fmt(x.expected) + '인데 다음 식은 ' + fmt(x.written) + '에서 시작함');
+          if (row.status === 'ok') row.status = 'diff';
+        });
+        if (source === 'basis' && map.amount >= 0 && b.stated != null && Math.abs(b.stated - b.value) > 0.5) {
+          row.notes.push('근거 칸에 적힌 결과 ' + fmt(b.stated) + '이 다시 계산한 값과 다름');
+          if (row.status === 'ok') row.status = 'diff';
+        }
+        if (row.status === 'diff' && amount != null && b.terms.length === 1 && b.terms[0].factors.length > 1) {
+          var fa = b.terms[0].factors, prod = b.terms[0].value;
+          fa.forEach(function (f) {
+            if (!f.n) return;
+            var k = amount / (prod / f.n);
+            if (Math.abs(k - Math.round(k)) < 1e-9 && k > 0 && Math.round(k) !== f.n && (f.shown == null))
+              row.hints.push({ kind: 'fix', text: fmt(f.n) + f.unit + ' → ' + fmt(Math.round(k)) + f.unit + '이면 적힌 금액과 같아짐', match: (opts.sessions && /회/.test(f.unit) && Math.round(k) === opts.sessions) ? 1 : 0 });
+          });
+          row.hints.sort(function (a, b2) { return (b2.match || 0) - (a.match || 0); });
+          row.hints = row.hints.slice(0, 2);
+        }
+        b.terms.forEach(function (t) {
+          t.factors.forEach(function (f) {
+            if (opts.sessions && (f.unit === '회' || f.unit === '회기' || f.unit === '회차' || f.unit === '차시') && f.n !== opts.sessions)
+              row.hints.push({ kind: 'times', text: fmt(f.n) + f.unit + ' — 회기 수(' + fmt(opts.sessions) + '회)와 다름' });
+            if (opts.people && (f.unit === '명' || f.unit === '인') && f.n > opts.people)
+              row.hints.push({ kind: 'people', text: fmt(f.n) + f.unit + ' — 참여 인원 ' + fmt(opts.people) + '명보다 많음' });
+          });
+        });
+      }
+      out.push(row); details.push(row);
+    });
+
+    var allWritten = 0, allRe = 0, missing = 0;
+    details.forEach(function (d) {
+      if (d.amount != null) allWritten += d.amount; else missing++;
+      allRe += (d.computed != null ? d.computed : (d.amount || 0));
+    });
+    var sinceW = 0, sinceR = 0, sumRows = out.filter(function (x) { return x.type === 'sum'; });
+    out.forEach(function (x) {
+      if (x.type === 'row') { sinceW += (x.amount || 0); sinceR += (x.computed != null ? x.computed : (x.amount || 0)); }
+      else if (x.type === 'sum') {
+        x.since = sinceW; x.sinceRe = sinceR; x.all = allWritten; x.allRe = allRe;
+        var isLast = sumRows[sumRows.length - 1] === x;
+        if (x.amount == null) x.status = 'noamount';
+        else if (x.sub) { x.target = sinceW; x.targetRe = sinceR; x.status = Math.abs(x.amount - sinceW) <= tol ? 'ok' : 'diff'; }
+        else if (Math.abs(x.amount - allWritten) <= tol) { x.target = allWritten; x.targetRe = allRe; x.status = 'ok'; }
+        else if (!(isLast && sumRows.length > 1) && sinceW > 0 && Math.abs(x.amount - sinceW) <= tol) { x.target = sinceW; x.targetRe = sinceR; x.status = 'ok'; x.scope = 'since'; }
+        else { x.target = allWritten; x.targetRe = allRe; x.status = 'diff'; }
+        if (x.status === 'ok' && Math.abs(x.targetRe - x.target) > tol) x.reDiffers = true;
+        sinceW = 0; sinceR = 0;
+      }
+    });
+    var totalCheck = null;
+    if (opts.total != null && !isNaN(opts.total)) {
+      totalCheck = { written: opts.total, sum: allWritten, sumRe: allRe, status: Math.abs(opts.total - allWritten) <= tol ? 'ok' : 'diff' };
+    }
+    var count = function (s) { return details.filter(function (d) { return d.status === s; }).length; };
+    return {
+      rows: out, unit: unit,
+      summary: {
+        lines: details.length, ok: count('ok'), diff: count('diff'), nobasis: count('nobasis'), noamount: count('noamount'),
+        hints: details.filter(function (d) { return d.hints.some(function (h) { return h.kind !== 'fix'; }); }).length,
+        sumRows: sumRows.length, sumDiff: sumRows.filter(function (x) { return x.status === 'diff'; }).length,
+        allWritten: allWritten, allRe: allRe, total: totalCheck
+      }
+    };
+  }
+
+  /* 「다시 볼 곳」을 글로 */
+  function reportText(res) {
+    var a = [], b = [];
+    res.rows.forEach(function (x) {
+      if (x.type === 'row') {
+        var name = x.item || (x.line + '번째 줄');
+        if (x.status === 'diff') {
+          var t = '· ' + name + ': ';
+          if (x.diff != null && Math.abs(x.diff) > 0.5) t += x.formula + ' = ' + fmt(x.computed) + '인데 ' + fmt(x.amount) + '으로 적혀 있음 (차이 ' + (x.diff > 0 ? '+' : '') + fmt(x.diff) + ')';
+          else t += x.notes.join(' / ');
+          if (x.diff != null && Math.abs(x.diff) > 0.5 && x.notes.length) t += ' / ' + x.notes.join(' / ');
+          var fix = x.hints.filter(function (h) { return h.kind === 'fix'; })[0];
+          if (fix) t += ' — ' + fix.text;
+          a.push(t);
+        } else if (x.status === 'nobasis') a.push('· ' + name + ': ' + fmt(x.amount) + ' — 곱셈이 안 보임, 산출 근거 확인');
+        else if (x.status === 'noamount') a.push('· ' + name + ': ' + x.formula + ' = ' + fmt(x.computed) + ' — 금액 칸이 비어 있음');
+        x.hints.forEach(function (h) { if (h.kind !== 'fix') b.push('· ' + name + ': ' + h.text); });
+      } else if (x.type === 'sum' && x.status === 'diff') {
+        a.push('· ' + x.label + ': 줄을 더하면 ' + fmt(x.target) + '인데 ' + fmt(x.amount) + '으로 적혀 있음 (차이 ' + (x.amount - x.target > 0 ? '+' : '') + fmt(x.amount - x.target) + ')');
+      } else if (x.type === 'sum' && x.reDiffers) {
+        a.push('· ' + x.label + ': 적힌 금액끼리는 맞지만, 다시 계산한 값으로 더하면 ' + fmt(x.targetRe));
+      }
+    });
+    var tc = res.summary.total;
+    if (tc && tc.status === 'diff') a.push('· 총액: 줄을 더하면 ' + fmt(tc.sum) + '인데 ' + fmt(tc.written) + '으로 적혀 있음');
+    var lines = ['[예산표 검산 — 다시 볼 곳]'];
+    lines = lines.concat(a.length ? a : ['· 곱셈·덧셈이 어긋난 곳은 없습니다.']);
+    if (b.length) lines = lines.concat(['', '[한 번 더 볼 곳 — 틀렸다는 뜻은 아닙니다]'], b);
+    lines.push('', '※ 곱셈과 덧셈만 다시 해 본 것입니다. 단가가 적절한지, 기준에 맞는지는 보지 않았습니다.');
+    return lines.join('\n');
+  }
+
+  return { fmt: fmt, parseMoney: parseMoney, parseLine: parseLine, parseBasis: parseBasis, parseTable: parseTable, guessMap: guessMap, checkTable: checkTable, reportText: reportText, normMul: normMul };
+});
+
+</script>
+<script>
+/* 가상 예시 — 전부 지어낸 예산표(○○복지관 「어르신 스마트폰 교실」 12회기·20명).
+   일부러 넣어 둔 것: 곱셈이 어긋난 줄, 회기 수와 다른 횟수, 근거 없는 금액, 참여 인원보다 많은 인원, 자리가 바뀐 합계. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.BudgetSample = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  var rows = [
+    ['관', '항', '목', '산출 근거', '금액(원)'],
+    ['사업비', '강사비', '강사료', '100,000원×2시간×12회', '2,400,000'],
+    ['', '', '보조강사료', '50,000원×1명×12회', '600,000'],
+    ['', '', '소계', '', '3,000,000'],
+    ['', '프로그램비', '다과비', '3,000원×20명×12회', '720,000'],
+    ['', '', '교재 인쇄비', '5,000원×20부', '120,000'],
+    ['', '', '재료비', '10,000원×20명×10회', '2,400,000'],
+    ['', '', '현수막', '현수막 제작(견적)', '70,000'],
+    ['', '', '수료식 꽃다발', '15,000원×25명', '375,000'],
+    ['', '', '소계', '', '3,685,000'],
+    ['', '운영비', '보험료', '2,000원×20명', '40,000'],
+    ['', '', '회의비', '10,000원×5명×3회', '150,000'],
+    ['', '', '소계', '', '190,000'],
+    ['합계', '', '', '', '6,785,000']
+  ];
+  return { text: rows.map(function (r) { return r.join('\t'); }).join('\n'), sessions: 12, people: 20 };
+});
+
+</script>
+<script>
+window.BV_SAMPLE_WHAT = "지어낸 ○○복지관 「어르신 스마트폰 교실」 예산표";
+/* 예산표 검산기 — 화면. 계산은 engine.js (build.js가 한 파일로 합친다) */
+(function () {
+  'use strict';
+  var B = window.BudgetCheck, $ = function (id) { return document.getElementById(id); };
+  var state = { table: null, map: null, res: null };
+  var FIELDS = [['basis', '산출 근거 칸'], ['amount', '금액 칸'], ['price', '단가 칸'], ['qty', '수량·인원 칸'], ['times', '횟수 칸']];
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function won(n) { return n == null ? '' : B.fmt(n); }
+  function signed(n) { return (n > 0 ? '+' : '') + B.fmt(n); }
+  function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('show'); }, 1800); }
+  function copy(text, msg) {
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast(msg); } catch (e) { toast('복사하지 못했어요. 직접 긁어 복사해 주세요.'); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast(msg); }, fallback);
+    else fallback();
+  }
+
+  function colName(c) {
+    var n = state.map.names[c];
+    return (c + 1) + '번째 칸' + (n ? ' · ' + n.replace(/\s+/g, ' ') : '');
+  }
+
+  function renderMap() {
+    var card = $('mapCard');
+    if (!state.table || !state.table.hasTabs) { card.hidden = true; return; }
+    card.hidden = false;
+    var width = state.map.names.length, html = '';
+    FIELDS.forEach(function (f) {
+      html += '<div class="fld"><label for="map_' + f[0] + '">' + f[1] + '</label><select id="map_' + f[0] + '" data-k="' + f[0] + '"><option value="-1">없음</option>';
+      for (var c = 0; c < width; c++) html += '<option value="' + c + '"' + (state.map[f[0]] === c ? ' selected' : '') + '>' + esc(colName(c)) + '</option>';
+      html += '</select></div>';
+    });
+    $('mapRow').innerHTML = html;
+    var items = state.map.items.map(function (c) { return state.map.names[c] || (c + 1) + '번째 칸'; });
+    $('mapItems').textContent = (items.length ? '항목 이름으로 읽은 칸: ' + items.join(' · ') : '항목 이름 칸을 찾지 못했어요.') +
+      (state.map.header >= 0 ? '' : ' · 제목 줄이 없는 표로 읽었어요.');
+  }
+
+  function rebuildItems() {
+    var m = state.map, used = [m.basis, m.amount, m.price, m.qty, m.times], edge = Math.max(m.basis, m.amount);
+    m.items = [];
+    for (var c = 0; c < m.names.length; c++) {
+      if (used.indexOf(c) >= 0) continue;
+      if (edge >= 0 && c > edge) continue;
+      if (/비고|메모|참고/.test(m.names[c] || '')) continue;
+      m.items.push(c);
+    }
+  }
+
+  function options() {
+    var u = parseInt($('optUnit').value, 10) || 0;
+    var s = parseInt($('optSessions').value, 10), p = parseInt($('optPeople').value, 10);
+    var t = B.parseMoney($('optTotal').value);
+    return { unit: u || (state.table && state.table.unitHint) || (state.map && state.map.unit) || 1, sessions: s > 0 ? s : null, people: p > 0 ? p : null, total: t };
+  }
+
+  function box(k, v, s, cls) { return '<div class="box ' + (cls || '') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>'; }
+
+  function renderResult() {
+    var res = state.res, card = $('resCard');
+    if (!res || !res.rows.length) { card.hidden = true; return; }
+    card.hidden = false;
+    var S = res.summary, again = S.diff + S.sumDiff + (S.total && S.total.status === 'diff' ? 1 : 0) + S.noamount;
+    var h = box('살펴본 줄', S.lines, '소계·합계 줄 ' + S.sumRows + '개는 따로') +
+      box('곱셈이 맞는 줄', S.ok, '', S.ok && !again && !S.nobasis ? 'good' : '') +
+      box('다시 볼 곳', again, again ? '곱셈이나 합계가 어긋남' : '어긋난 곳이 없어요', again ? 'warn' : 'good') +
+      box('곱셈이 안 보이는 줄', S.nobasis, S.nobasis ? '금액만 있고 근거 식이 없음' : '', S.nobasis ? 'warn' : '') +
+      box('한 번 더 볼 곳', S.hints, S.hints ? '회기 수·인원과 다른 줄' : '') +
+      box('적힌 금액을 모두 더하면', won(S.allWritten) + '<span style="font-size:15px;font-weight:600">원</span>',
+        Math.abs(S.allRe - S.allWritten) > 0.5 ? '다시 계산한 값으로 더하면 ' + won(S.allRe) + '원' : (res.unit >= 1000 ? '금액 칸을 천원 단위로 읽었어요' : ''), 'wide');
+    $('sumBoxes').innerHTML = h;
+    $('totalFld').hidden = S.sumRows > 0;
+
+    var only = $('onlyIssues').checked, rows = '';
+    res.rows.forEach(function (x) {
+      if (x.type === 'head') {
+        if (!only) rows += '<tr class="head"><td class="no">' + x.line + '</td><td colspan="5">' + esc(x.item) + '</td></tr>';
+        return;
+      }
+      if (x.type === 'sum') {
+        var bad = x.status === 'diff';
+        if (only && !bad && !x.reDiffers) return;
+        var tag, more = '';
+        if (x.status === 'noamount') tag = '<span class="tag see">금액 없음</span>';
+        else if (bad) { tag = '<span class="tag diff">다시 볼 곳</span>'; more = '<span class="more fix">줄을 더한 값과 ' + signed(x.amount - x.target) + ' 차이</span>'; }
+        else tag = '<span class="tag ok">✔ 덧셈 맞음</span>';
+        if (x.reDiffers) more += '<span class="more fix">다만 위 줄을 다시 계산한 값으로 더하면 ' + won(x.targetRe) + '</span>';
+        rows += '<tr class="sum' + (bad ? ' diff' : '') + '"><td class="no">' + x.line + '</td><td>' + esc(x.label) + '</td><td class="basis"><span class="f">' +
+          (x.sub || x.scope === 'since' ? '바로 위 줄들을 더하면' : '줄을 모두 더하면') + '</span></td><td class="num">' + won(x.target) + '</td><td class="num">' + won(x.amount) + '</td><td>' + tag + more + '</td></tr>';
+        return;
+      }
+      var seen = x.hints.filter(function (t) { return t.kind !== 'fix'; });
+      if (only && x.status === 'ok' && !seen.length) return;
+      var tag2, more2 = '';
+      if (x.status === 'ok') tag2 = '<span class="tag ok">✔ 맞음</span>';
+      else if (x.status === 'diff') {
+        tag2 = '<span class="tag diff">다시 볼 곳</span>';
+        if (x.diff != null && Math.abs(x.diff) > 0.5) more2 += '<span class="more fix">적힌 금액이 ' + won(Math.abs(x.diff)) + (x.diff > 0 ? ' 더 많음' : ' 더 적음') + '</span>';
+      } else if (x.status === 'nobasis') {
+        tag2 = '<span class="tag none">곱셈이 안 보임</span>';
+        more2 += '<span class="more fix">' + (x.reason === 'div' ? '나눗셈이 든 식은 읽지 않아요. 손으로 확인해 주세요.' : '금액이 어떻게 나왔는지 근거를 확인해 주세요.') + '</span>';
+      } else { tag2 = '<span class="tag none">금액 칸이 비어 있음</span>'; }
+      x.notes.forEach(function (n) { more2 += '<span class="more fix">' + esc(n) + '</span>'; });
+      x.hints.forEach(function (t) { more2 += '<span class="more ' + (t.kind === 'fix' ? 'fix">💡 ' : 'see">👀 ') + esc(t.text) + '</span>'; });
+      var name = String(x.item || ''), cut = name.lastIndexOf(' › ');
+      var nameHtml = cut >= 0 ? '<span class="f">' + esc(name.slice(0, cut)) + '</span>' + esc(name.slice(cut + 3)) : esc(name);
+      rows += '<tr class="' + x.status + '"><td class="no">' + x.line + '</td><td>' + nameHtml + '</td><td class="basis">' + esc(x.basis) + '</td><td class="num">' +
+        (x.formula ? '<span class="f">' + esc(x.formula) + '</span>' : '') + (x.computed != null ? '<b>' + won(x.computed) + '</b>' : '—') + '</td><td class="num">' + (x.amount != null ? won(x.amount) : '—') + '</td><td>' + tag2 + more2 + '</td></tr>';
+    });
+    $('resBody').innerHTML = rows || '<tr><td colspan="6">보여 줄 줄이 없어요.</td></tr>';
+  }
+
+  function run(keepMap) {
+    var text = $('src').value;
+    if (!text.trim()) { state.table = state.map = state.res = null; $('mapCard').hidden = true; $('resCard').hidden = true; $('totalFld').hidden = true; return; }
+    state.table = B.parseTable(text);
+    if (!keepMap || !state.map) { state.map = B.guessMap(state.table.rows, state.table.hasTabs); renderMap(); }
+    state.res = B.checkTable(state.table.rows, state.map, options());
+    renderResult();
+  }
+
+  var timer = null;
+  $('src').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { run(false); }, 250); });
+  ['optUnit', 'optSessions', 'optPeople', 'optTotal'].forEach(function (id) { $(id).addEventListener('input', function () { run(true); }); });
+  $('mapRow').addEventListener('change', function (e) {
+    var k = e.target && e.target.getAttribute('data-k'); if (!k) return;
+    var v = parseInt(e.target.value, 10);
+    FIELDS.forEach(function (f) { if (f[0] !== k && state.map[f[0]] === v && v >= 0) state.map[f[0]] = -1; });
+    state.map[k] = v; rebuildItems(); renderMap(); run(true);
+  });
+  $('onlyIssues').addEventListener('change', renderResult);
+  $('btnClear').addEventListener('click', function () { $('src').value = ''; $('optSessions').value = ''; $('optPeople').value = ''; $('optTotal').value = ''; $('optUnit').value = '0'; run(false); $('src').focus(); });
+  $('btnCopyReport').addEventListener('click', function () { if (state.res) copy(B.reportText(state.res), '다시 볼 곳을 복사했어요.'); });
+  $('btnCopyTable').addEventListener('click', function () {
+    if (!state.res) return;
+    var lines = [['줄', '항목', '산출 근거', '읽은 식', '다시 계산한 값', '적힌 금액', '차이', '표시'].join('\t')];
+    var label = { ok: '맞음', diff: '다시 볼 곳', nobasis: '곱셈이 안 보임', noamount: '금액 없음' };
+    state.res.rows.forEach(function (x) {
+      var one = function (s) { return String(s == null ? '' : s).replace(/[\t\n]+/g, ' '); };
+      if (x.type === 'row') lines.push([x.line, one(x.item), one(x.basis), one(x.formula), x.computed != null ? x.computed : '', x.amount != null ? x.amount : '', x.diff != null ? x.diff : '', label[x.status] + (x.hints.length ? ' / ' + x.hints.map(function (t) { return t.text; }).join(' / ') : '')].join('\t'));
+      else if (x.type === 'sum') lines.push([x.line, x.label, '', '줄을 더한 값', x.target != null ? x.target : '', x.amount != null ? x.amount : '', x.amount != null && x.target != null ? x.amount - x.target : '', label[x.status] || ''].join('\t'));
+    });
+    copy(lines.join('\n'), '표를 복사했어요. 엑셀에 붙여 넣으세요.');
+  });
+  $('btnPrint').addEventListener('click', function () { window.print(); });
+
+  /* 공통 「🧪 가상 예시로 해 보기」 단추(sample.js)가 부른다 */
+  window.JT_SAMPLE = {
+    what: window.BV_SAMPLE_WHAT || '지어낸 예산표',
+    go: '#resCard',
+    fill: function () {
+      var S = window.BudgetSample;
+      $('src').value = S.text; $('optSessions').value = S.sessions; $('optPeople').value = S.people; $('optUnit').value = '0'; $('optTotal').value = '';
+      $('onlyIssues').checked = false;
+      run(false);
+    }
+  };
+
+  /* 주소 끝이 #sample 이면 예시가 든 채로 열린다.
+     #shot 은 첫 화면 카드 그림을 찍을 때만 쓴다(밝은 화면, 입력 칸을 감추고 결과부터). */
+  if (location.hash === '#sample' || location.hash === '#shot') {
+    window.JT_SAMPLE.fill();
+    if (location.hash === '#shot') {
+      document.documentElement.setAttribute('data-theme', 'light');
+      document.documentElement.classList.add('shot');
+    } else {
+      try { $('resCard').scrollIntoView(); } catch (e) {}
+    }
+  }
+})();
+
+</script>
+<script src="../videos.js?v=5"></script>
+<script src="../sample.js"></script>
+<script src="../remake.js"></script>
+</body>
+</html>

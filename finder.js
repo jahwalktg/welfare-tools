@@ -13,6 +13,7 @@
     'guide': '신입 안내서 처음 입사 신입 용어 사전 쉬운말 보조금 후원금 결산 예산 추경 이월금 품의 지출결의 4대보험 연차 취업규칙 인건비가이드라인 호봉 법정의무교육 운영위원회 시설평가 안전점검 희망이음 사례관리 한해달력 체크리스트 인수인계 품의서 견적서 지출결의서 결재 기안 수입결의 전월이월금 관항목 전용 예비비 법인전입금 클린카드 비지정후원금 임면보고 경력인정 책임보험 원천세 이직확인서 절차',
     'phone': '전화 응대 전화응대 멘트 대본 스크립트 통화 메모지 전화메모 민원 내선 인사말 신입 전화예절 당겨받기 돌려주기 악성민원',
     'date-calc': '나이 만나이 생년월일 연령 기간 일수 개월수 평일수 공휴일 디데이 몇일 몇개월 계약기간 이용기간 18세 65세 청년 노인 아동 기한계산',
+    'budget-verify': '예산 예산표 검산 산출근거 산출내역 곱셈 합계 소계 맞춰보기 사업계획서 보조금신청 공모사업 지원사업 신청서 예산서 강사료 회기 단가 계산확인 AI가만든예산표 숫자확인',
     'work-board': '인수인계 인수인계서 업무분장 업무분장표 업무매뉴얼 매뉴얼 업무목록 업무정리 담당 부담당 한해달력 연간일정 후임 전임 퇴사 이직 인계 소규모시설',
     'repeat-checklist': '할일 반복업무 체크리스트 매일 매주 매달 업무목록 루틴 보고기한',
     'leave-tracker': '연차 휴가 직원휴가 잔여연차 휴가관리 입사일 반차 시간연차 시간차 시차 반반차 외출',
@@ -57,9 +58,9 @@
   };
   var ROLES = [
     ['case', '사례관리·상담', ['search', 'benefit-find', 'basic', 'phone', 'guide', 'mask-privacy', 'date-calc', 'list-compare', 'doc-remake', 'easy-notice', 'prompt-notice', 'prompt-guide', 'repeat-checklist', 'gangnam']],
-    ['prog', '프로그램·교육', ['attendance', 'cert-print', 'group-maker', 'random-pick', 'survey-tally', 'asis', 'doc-remake', 'prompt-survey', 'break-timer', 'qr', 'file-tools', 'face-mask']],
+    ['prog', '프로그램·교육', ['attendance', 'cert-print', 'group-maker', 'random-pick', 'survey-tally', 'asis', 'doc-remake', 'budget-verify', 'prompt-survey', 'break-timer', 'qr', 'file-tools', 'face-mask']],
     ['org', '지역조직·자원봉사', ['attendance', 'group-maker', 'survey-tally', 'show-vote', 'newsletter', 'greeting', 'qr', 'map', 'labels', 'cert-print', 'doc-remake', 'easy-notice']],
-    ['acct', '행정·회계', ['asis-acc', 'search', 'guide', 'work-board', 'eval-folders', 'repeat-checklist', 'leave-tracker', 'date-calc', 'excel', 'form-overlay', 'asis', 'form-prompt', 'doc-remake', 'easy-notice', 'style-card', 'prompt-minutes', 'show-vote', 'shortcuts']],
+    ['acct', '행정·회계', ['asis-acc', 'budget-verify', 'search', 'guide', 'work-board', 'eval-folders', 'repeat-checklist', 'leave-tracker', 'date-calc', 'excel', 'form-overlay', 'asis', 'form-prompt', 'doc-remake', 'easy-notice', 'style-card', 'prompt-minutes', 'show-vote', 'shortcuts']],
     ['fund', '후원·홍보', ['newsletter', 'press', 'greeting', 'easy-notice', 'doc-remake', 'labels', 'face-mask', 'map', 'qr', 'prompt-directions', 'phonephoto', 'photo']],
     ['fac', '총무·시설·안전', ['work-board', 'eval-folders', 'phone', 'safety', 'safety-post', 'safety-links', 'repeat-checklist', 'leave-tracker', 'meeting-timer', 'labels']],
     ['new', '처음 왔어요', ['search', 'benefit-find', 'guide', 'work-board', 'phone', 'style-card', 'ai-howto', 'repeat-checklist', 'mask-privacy', 'shortcuts', 'excel']]
